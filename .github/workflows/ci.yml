@@ -47,3 +47,26 @@ jobs:
         run: node tools/pii-scan.mjs scan
       - name: PII scan (history)
         run: node tools/pii-scan.mjs history
+
+  golden-real:
+    name: Golden tests on the real configs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Fetch IceFin Player and AudioCaps
+        run: |
+          for r in icefin-player audiocaps; do
+            git clone -q --filter=blob:none --no-checkout "https://github.com/Stealthx3/$r.git" "../$r"
+          done
+      - name: Progress pages, old copy against devkit
+        run: node test/golden/real-configs.mjs --out golden-pages ../icefin-player ../audiocaps | tee golden-pages.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: golden-pages
+          path: |
+            golden-pages/
+            golden-pages.txt
