@@ -13,3 +13,8 @@ so removing one is a major version.
   ai-assets path, lab defaults (pool, base images, guest limit) and the phone-alert backup channel.
 - Loaders and a dependency-free validator, exported for plug-ins as `icesuite-devkit/manifest`.
 - `icesuite doctor`, `icesuite version`.
+- The six tools imported with their origins (`tools/ORIGINS.md`): `lab.sh` (VM Lab v1.2 with AudioCaps' `put`
+  and the VMDisks pool default), `progress.mjs` (IceFin Player's: per-phase fills, current phase, badge),
+  `phone-alerts.mjs`, `pii-scan.mjs`, `repo-check.mjs`, `postmortem.mjs`.
+- Golden tests: every `lab.sh` command against the retired copies with stubbed libvirt tools, and
+  `progress.mjs` against both retired copies, in CI and on IceFin Player's and AudioCaps' real configs.
