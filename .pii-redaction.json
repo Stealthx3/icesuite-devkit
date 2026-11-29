@@ -6,7 +6,9 @@
   },
   "allow": [
     "and",
-    "Stealthx3"
+    "Stealthx3",
+    "getty@tty1.service",
+    "serial-getty@ttyS0.service"
   ],
   "skip": []
 }

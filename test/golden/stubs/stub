@@ -15,7 +15,7 @@ case "$me" in
       *" vol-info "*) exit 0 ;;
       *" dominfo "*) for d in ${STUB_EXISTS:-}; do [[ "$args" == *" $d "* ]] && exit 0; done; exit 1 ;;
       *" domstate "*) echo "${STUB_STATE:-running}" ;;
-      *" domifaddr "*) echo " vnet0      52:54:00:00:00:01    ipv4         198.51.100.7/24" ;;
+      *" domifaddr "*) echo " vnet0      52:54:00:xx:xx:xx    ipv4         198.51.100.7/24" ;;
       *" list "*) for d in ${STUB_EXISTS:-}; do if [[ "$args" == *" --name "* ]]; then echo "$d"; else echo " -    $d   ${STUB_STATE:-running}"; fi; done ;;
       *" snapshot-list "*) echo clean ;;
       *) exit 0 ;;
