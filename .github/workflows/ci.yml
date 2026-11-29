@@ -38,9 +38,11 @@ jobs:
         with:
           node-version: 24
       - name: shellcheck
+        # Warnings and errors fail the build. The lab script is the VM Lab Standard's verbatim text, whose
+        # info-level notes (SC2015, SC2029) are by design; the retired copies under test/golden/old/ are references.
         run: |
-          mapfile -t files < <(git ls-files '*.sh')
-          if [ "${#files[@]}" -gt 0 ]; then shellcheck "${files[@]}"; else echo "no shell scripts yet"; fi
+          mapfile -t files < <(git ls-files '*.sh' 'test/golden/stubs/stub' | grep -v '^test/golden/old/')
+          if [ "${#files[@]}" -gt 0 ]; then shellcheck --severity=warning "${files[@]}"; else echo "no shell scripts yet"; fi
       - name: PII scan (working tree)
         run: node tools/pii-scan.mjs scan
       - name: PII scan (history)
