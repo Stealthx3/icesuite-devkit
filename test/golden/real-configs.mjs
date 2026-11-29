@@ -13,6 +13,7 @@ const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); if (i < 0) return d; const v = args[i + 1]; args.splice(i, 2); return v; };
 const ref = opt('--ref', 'origin/main');
 const out = path.resolve(opt('--out', fs.mkdtempSync(path.join(os.tmpdir(), 'progress-real-'))));
+fs.mkdirSync(out, { recursive: true });
 if (!args.length) { console.error('usage: real-configs.mjs [--ref REF] [--out DIR] <repo-dir>...'); process.exit(2); }
 
 const show = (repo, file) => { const r = spawnSync('git', ['-C', repo, 'show', `${ref}:${file}`], { encoding: 'utf8', maxBuffer: 64 << 20 }); return r.status === 0 ? r.stdout : null; };

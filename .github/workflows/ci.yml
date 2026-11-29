@@ -62,7 +62,9 @@ jobs:
             git clone -q --filter=blob:none --no-checkout "https://github.com/Stealthx3/$r.git" "../$r"
           done
       - name: Progress pages, old copy against devkit
-        run: node test/golden/real-configs.mjs --out golden-pages ../icefin-player ../audiocaps | tee golden-pages.txt
+        run: |
+          set -o pipefail
+          node test/golden/real-configs.mjs --out golden-pages ../icefin-player ../audiocaps | tee golden-pages.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
