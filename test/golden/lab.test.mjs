@@ -1,0 +1,126 @@
+// Golden tests for `lab.sh`: run each retired copy and devkit's tools/lab.sh with the same lab.env and
+// the same stubbed virsh/virt-install/ssh/rsync, and compare stdout, stderr, exit code and every
+// command they would have run. Differences must be exactly the intended ones listed in tools/ORIGINS.md.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+const here = path.dirname(new URL(import.meta.url).pathname);
+const NEW = path.resolve(here, '../../tools/lab.sh');
+const OLD = {
+  master: path.join(here, 'old/lab.master-v1.2.sh'),
+  audiocapsOrigin: path.join(here, 'old/lab.audiocaps-origin.sh'),
+  audiocapsLocal: path.join(here, 'old/lab.audiocaps-local.sh'),
+};
+const STUBS = path.join(here, 'stubs');
+
+function project(envText) {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'lab-golden-'));
+  fs.mkdirSync(path.join(d, 'scripts'));
+  fs.writeFileSync(path.join(d, 'key'), 'PRIVATE');
+  fs.writeFileSync(path.join(d, 'key.pub'), 'ssh-ed25519 AAAAtest lab@example');
+  fs.writeFileSync(path.join(d, 'lab.env'), envText.replaceAll('@KEY@', path.join(d, 'key.pub')));
+  return d;
+}
+
+/** Run one lab.sh copy as if it were <proj>/scripts/lab.sh (old) or via LAB_ROOT (new). */
+function run(script, proj, args, extraEnv = {}) {
+  const log = path.join(proj, `stub-${path.basename(script)}-${args.join('_').replace(/\W/g, '')}.log`);
+  fs.writeFileSync(log, '');
+  let file = script; const env = {
+    PATH: `${STUBS}:/usr/bin:/bin`, HOME: proj, STUB_LOG: log, LANG: 'C', ...extraEnv,
+  };
+  if (script === NEW) env.LAB_ROOT = proj;
+  else { file = path.join(proj, 'scripts', 'lab.sh'); fs.copyFileSync(script, file); fs.chmodSync(file, 0o755); }
+  const r = spawnSync('bash', [file, ...args], { cwd: proj, env, encoding: 'utf8', timeout: 20000 });
+  const norm = (s) => s.replaceAll(proj, '<proj>').replace(/\/tmp\/tmp\.\w+/g, '<tmp>')
+    .replace(/host: \d+ CPUs, \d+ GB RAM, \d+ MB free/, 'host: <host>')
+    .replace(/^\S*lab[\w.-]*\.sh: line \d+:/gm, 'lab.sh: line N:');
+  return { status: r.status, out: norm(r.stdout), err: norm(r.stderr), calls: norm(fs.readFileSync(log, 'utf8')) };
+}
+
+const ENV = (pool) => `LAB_PROJECT=demo
+LAB_URI=qemu:///system
+LAB_KIND=vm
+LAB_NET=default
+${pool === undefined ? '' : `LAB_POOL=${pool}\n`}LAB_BASE_VOL=lab-base-debian13.qcow2
+LAB_OS_VARIANT=debian13
+LAB_RAM_MB=1
+LAB_HOST_RESERVE_MB=0
+LAB_SSH_KEY="@KEY@"
+LAB_AUTO_VIEW=1
+`;
+
+// Every command the copies share, with the domain present or absent where it matters.
+const CASES = [
+  { args: ['doctor'] },
+  { args: ['list'], exists: 'lab-demo-main other-vm' },
+  { args: ['ip'], exists: 'lab-demo-main' },
+  { args: ['up'] },
+  { args: ['up', 'snap'], exists: 'lab-demo-snap' },
+  { args: ['up'], exists: 'lab-demo-main', state: 'shut off' },
+  { args: ['push'], exists: 'lab-demo-main' },
+  { args: ['exec', 'make test'], exists: 'lab-demo-main' },
+  { args: ['run', '-r', 'snap', 'cargo test | tail -n 5'], exists: 'lab-demo-snap' },
+  { args: ['pull', '/home/lab/src/out', 'dist'], exists: 'lab-demo-main' },
+  { args: ['snap', 'provisioned'], exists: 'lab-demo-main' },
+  { args: ['snap', 'Bad Name'], exists: 'lab-demo-main' },
+  { args: ['snaps'], exists: 'lab-demo-main' },
+  { args: ['revert', 'provisioned'], exists: 'lab-demo-main' },
+  { args: ['down'], exists: 'lab-demo-main', state: 'shut off' },
+  { args: ['destroy', 'main'], exists: 'lab-demo-main' },
+  { args: ['destroy'] },
+  { args: ['view'] },
+];
+
+for (const pool of ['VMDisks', 'other-pool', 'default', undefined]) {
+  for (const c of CASES) {
+    const label = `${c.args.join(' ')} · LAB_POOL=${pool ?? '(unset)'}${c.exists ? ` · exists ${c.exists}` : ''}${c.state ? ` · ${c.state}` : ''}`;
+    test(`lab ${label}: new = AudioCaps local copy`, () => {
+      const proj = project(ENV(pool));
+      const env = { STUB_EXISTS: c.exists || '', STUB_STATE: c.state || 'running' };
+      assert.deepEqual(run(NEW, proj, c.args, env), run(OLD.audiocapsLocal, proj, c.args, env));
+    });
+    test(`lab ${label}: new = master v1.2`, () => {
+      const proj = project(ENV(pool));
+      const env = { STUB_EXISTS: c.exists || '', STUB_STATE: c.state || 'running' };
+      assert.deepEqual(run(NEW, proj, c.args, env), run(OLD.master, proj, c.args, env));
+    });
+    // AudioCaps' pushed copy differs only where LAB_POOL is unset (it defaulted to "default") or "default"
+    // (it had no doctor check): the VMDisks fix from its 3 unpushed commits.
+    if (pool !== undefined && pool !== 'default') test(`lab ${label}: new = AudioCaps origin copy`, () => {
+      const proj = project(ENV(pool));
+      const env = { STUB_EXISTS: c.exists || '', STUB_STATE: c.state || 'running' };
+      assert.deepEqual(run(NEW, proj, c.args, env), run(OLD.audiocapsOrigin, proj, c.args, env));
+    });
+  }
+}
+
+test('lab put: new = AudioCaps copies (master has no put)', () => {
+  const proj = project(ENV('VMDisks')); const env = { STUB_EXISTS: 'lab-demo-main' };
+  const args = ['put', 'target/portable/', '/home/lab/portable', 'main'];
+  const n = run(NEW, proj, args, env);
+  assert.equal(n.status, 0); assert.match(n.calls, /rsync -az -e .* target\/portable\/ lab@198\.51\.100\.7:\/home\/lab\/portable\//);
+  assert.deepEqual(n, run(OLD.audiocapsLocal, proj, args, env));
+  assert.deepEqual(n, run(OLD.audiocapsOrigin, proj, args, env));
+  assert.equal(run(OLD.master, proj, args, env).status, 2, 'master prints usage for put');
+});
+
+test('lab usage: only the header text differs (names icesuite lab and put)', () => {
+  const proj = project(ENV('VMDisks'));
+  const n = run(NEW, proj, ['nope']), o = run(OLD.audiocapsLocal, proj, ['nope']);
+  assert.equal(n.status, 2); assert.equal(o.status, 2);
+  assert.match(n.out, /icesuite lab/);
+  const strip = (s) => s.split('\n').slice(2).join('\n');
+  assert.equal(strip(n.out), strip(o.out));
+});
+
+test('lab: LAB_ROOT selects the project; without it the script\'s parent folder is used', () => {
+  const proj = project(ENV('VMDisks'));
+  const r = spawnSync('bash', [NEW, 'push'], { cwd: os.tmpdir(), env: { PATH: `${STUBS}:/usr/bin:/bin`, HOME: proj, LAB_ROOT: proj, STUB_EXISTS: 'lab-demo-main', STUB_LOG: path.join(proj, 'x.log') }, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(fs.readFileSync(path.join(proj, 'x.log'), 'utf8'), new RegExp(`rsync .*${proj}/ lab@`));
+});

@@ -20,7 +20,7 @@
   },
   "files": ["bin/", "lib/", "schemas/", "tools/", "docs/CHANGELOG.md", "LICENSE", "README.md"],
   "scripts": {
-    "test": "node --test test/*.test.mjs",
+    "test": "node --test test/*.test.mjs test/golden/*.test.mjs",
     "lint:sh": "shellcheck tools/*.sh",
     "pii": "node tools/pii-scan.mjs scan"
   }
