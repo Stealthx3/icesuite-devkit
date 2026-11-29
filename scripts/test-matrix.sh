@@ -7,6 +7,6 @@ for n in /opt/node/*/bin/node; do
   if PATH="$(dirname "$n"):$PATH" npm test >"/tmp/test-$v.log" 2>&1; then echo "node $v: pass ($(grep -E '^# pass' "/tmp/test-$v.log"))"
   else echo "node $v: FAIL"; tail -n 40 "/tmp/test-$v.log"; status=1; fi
 done
-files=$(git ls-files '*.sh' 2>/dev/null || ls tools/*.sh scripts/*.sh)
-if shellcheck $files; then echo "shellcheck: clean"; else status=1; fi
+mapfile -t files < <(git ls-files '*.sh' 2>/dev/null || ls tools/*.sh scripts/*.sh)
+if shellcheck "${files[@]}"; then echo "shellcheck: clean"; else status=1; fi
 exit $status

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Provision the devkit lab guest (idempotent): Node 22 and 24 from nodejs.org with checksums verified,
-# shellcheck and rsync from Debian. Run inside the guest: tools/lab.sh run 'bash scripts/provision.sh'
+# plus ShellCheck and rsync from Debian. Run inside the guest: tools/lab.sh run 'bash scripts/provision.sh'
 set -euo pipefail
 NODE_MAJORS="${NODE_MAJORS:-22 24}"
 PREFIX=/opt/node
