@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="420" viewBox="0 0 880 420" role="img" aria-label="Mockup: a terminal running icesuite doctor, icesuite lab run and icesuite audit">
+  <title>Mockup: icesuite in a terminal</title>
+  <style>
+    .t{font-family:"DejaVu Sans Mono","Noto Sans Mono",Menlo,Consolas,monospace;font-size:14px}
+    .p{fill:#2DD7FF}.c{fill:#EAF4FB}.m{fill:#7FA8BF}.ok{fill:#5fd38d}.w{fill:#f2c25b}.h{fill:#80E5FF;font-weight:700}
+  </style>
+  <rect width="880" height="420" rx="12" fill="#03202B"/>
+  <rect width="880" height="34" rx="12" fill="#06445E"/>
+  <rect y="22" width="880" height="12" fill="#06445E"/>
+  <circle cx="22" cy="17" r="6" fill="#0A7FAE"/><circle cx="42" cy="17" r="6" fill="#0A7FAE"/><circle cx="62" cy="17" r="6" fill="#0A7FAE"/>
+  <text x="440" y="22" text-anchor="middle" class="t m">~/Projects/Git/audiocaps · Mockup</text>
+  <g class="t">
+    <text x="20" y="64"><tspan class="p">$ </tspan><tspan class="c">icesuite doctor</tspan></text>
+    <text x="20" y="86" class="h">icesuite doctor · devkit 1.0.0</text>
+    <text x="20" y="106"><tspan class="ok">  ✓ </tspan><tspan class="c">.icesuite.json valid (audiocaps)</tspan></text>
+    <text x="20" y="126"><tspan class="ok">  ✓ </tspan><tspan class="c">devkit 1.0.0 matches the pin</tspan></text>
+    <text x="20" y="146"><tspan class="ok">  ✓ </tspan><tspan class="c">machine.json valid</tspan></text>
+    <text x="20" y="178"><tspan class="p">$ </tspan><tspan class="c">icesuite lab run 'cargo test --workspace | tail -n 3'</tspan></text>
+    <text x="20" y="200" class="c">test result: ok. 412 passed; 0 failed; 0 ignored</text>
+    <text x="20" y="232"><tspan class="p">$ </tspan><tspan class="c">icesuite audit</tspan></text>
+    <text x="20" y="254" class="h">audit · 8 repositories · 6 standards · devkit 1.0.0 is the latest</text>
+    <text x="20" y="274"><tspan class="ok">  ✓ </tspan><tspan class="c">audiocaps       pinned 1.0.0 · standards match the masters</tspan></text>
+    <text x="20" y="294"><tspan class="ok">  ✓ </tspan><tspan class="c">icefin-player   pinned 1.0.0 · 1 intended difference (note)</tspan></text>
+    <text x="20" y="314"><tspan class="w">  ! </tspan><tspan class="c">icetube         no pin yet · VM-LAB-STANDARD copy is v1.1 (master v1.2)</tspan></text>
+    <text x="20" y="334"><tspan class="w">  ! </tspan><tspan class="c">argosy-desktop  scripts/pii-scan.mjs is a copy: move to icesuite pii</tspan></text>
+    <text x="20" y="356" class="m">report: audit-report/2026-12-04.md · audit-report/2026-12-04.json</text>
+    <text x="20" y="388"><tspan class="p">$ </tspan><tspan class="c">▌</tspan></text>
+  </g>
+</svg>

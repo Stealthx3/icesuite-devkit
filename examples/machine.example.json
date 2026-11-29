@@ -1,0 +1,22 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Stealthx3/icesuite-devkit/v1.0.0/schemas/machine.schema.json",
+  "schemaVersion": 1,
+  "workspaces": ["~/Projects/Git"],
+  "aiAssets": "~/ai-assets",
+  "lab": {
+    "uri": "qemu:///system",
+    "net": "default",
+    "pool": "lab-pool",
+    "baseVol": "lab-base-debian13.qcow2",
+    "osVariant": "debian13",
+    "sshKey": "~/.ssh/id_ed25519.pub",
+    "maxGuests": 3,
+    "bases": {
+      "debian13": { "vol": "lab-base-debian13.qcow2", "osVariant": "debian13" },
+      "noble": { "vol": "noble-base.qcow2", "osVariant": "ubuntu24.04" }
+    }
+  },
+  "alerts": {
+    "backup": { "type": "ntfy", "url": "https://ntfy.example.org/your-topic" }
+  }
+}

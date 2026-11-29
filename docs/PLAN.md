@@ -1,0 +1,43 @@
+# icesuite-devkit plan
+
+The working plan for devkit 1.0, from the binding development plan (IceSuite master plan, Phase 1b,
+week 2: 30 November – 6 December 2026). Each phase ends at a gate the owner reviews. The progress page
+is generated from the checkboxes below (Progress Bar Standard).
+
+## Phase 0 — Scaffold
+- [x] **0.1** Repository with the MIT license, README, decision log and changelog
+- [x] **0.2** The `.icesuite.json` schema, with its loader and validator
+- [x] **0.3** The `machine.json` schema for per-machine settings, with its loader
+- [x] **0.4** Standards vendored under `docs/standards/`, named in `CLAUDE.md`
+- [x] **0.5** CI on Node 22 and 24: tests, `shellcheck`, PII scan of the repository
+- [x] **0.6** Progress page and README progress block
+- [ ] **0.7** Gate: CI green, schemas reviewed by the owner
+
+## Phase 1 — Reconcile
+- [ ] **1.1** Import the newest copy of each tool with its origin recorded
+- [ ] **1.2** Merge the two `lab.sh` copies: AudioCaps' `put`, the VMDisks pool default and its `doctor` check
+- [ ] **1.3** Merge the two `progress.mjs` copies on IceFin Player's version; AudioCaps' config unchanged
+- [ ] **1.4** Golden tests: old copies and new commands on IceFin Player's and AudioCaps' real configs
+- [ ] **1.5** Gate: progress pages identical or every difference approved; `icesuite lab doctor` passes on both
+
+## Phase 2 — Package
+- [ ] **2.1** The `icesuite` dispatcher with every tool as a subcommand
+- [ ] **2.2** Per-machine settings from `machine.json` feed the lab and phone alerts
+- [ ] **2.3** `icesuite init` and `icesuite update` (changelog shown first)
+- [ ] **2.4** Shims for `scripts/*.sh` and `scripts/*.mjs`
+- [ ] **2.5** `icesuite postmortem` generalized from IceBreaker's copy
+- [ ] **2.6** Plug-in commands (for icesuite-forkkit) and a GitHub Action that installs the pin
+- [ ] **2.7** Gate: IceFin Player and AudioCaps run every tool through devkit in their lab guests
+
+## Phase 3 — Audit
+- [ ] **3.1** `icesuite audit`: each standard's own check in each repository
+- [ ] **3.2** Standards copies and script copies against the ai-assets masters
+- [ ] **3.3** Devkit pins behind the latest release; `asset-audit`'s checks folded in
+- [ ] **3.4** One Markdown report and one JSON file; intended differences as notes
+- [ ] **3.5** Gate: over all eight repositories it reports the known drift and nothing false; a planted mismatch is caught
+
+## Phase 4 — Release 1.0
+- [ ] **4.1** README, a guide per command, changelog
+- [ ] **4.2** The v1.0.0 tag and GitHub release with the npm package
+- [ ] **4.3** IceFin Player issue and AudioCaps pull request for their pins
+- [ ] **4.4** Gate: the owner's go-ahead to publish v1.0.0
