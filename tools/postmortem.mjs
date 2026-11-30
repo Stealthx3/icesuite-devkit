@@ -60,6 +60,10 @@ function transcriptDirs() {
   const base = path.join(os.homedir(), '.claude/projects');
   if (!fs.existsSync(base)) return [];
   const slug = ROOT.replace(/[^A-Za-z0-9]/g, '-');
+  // icesuite: sessions that ran in other worktrees of this repository count too.
+  const trees = (run('git', ['worktree', 'list', '--porcelain']) || '').split('\n').filter((l) => l.startsWith('worktree ')).map((l) => l.slice(9));
+  const found = [...new Set([ROOT, ...trees])].map((t) => path.join(base, t.replace(/[^A-Za-z0-9]/g, '-'))).filter((d) => fs.existsSync(d));
+  if (found.length > 1 || (found.length === 1 && found[0] !== path.join(base, slug))) return found;
   if (fs.existsSync(path.join(base, slug))) return [path.join(base, slug)];
   const tail = '-' + path.basename(ROOT).replace(/[^A-Za-z0-9]/g, '-');
   return fs.readdirSync(base).filter((d) => d.endsWith(tail)).map((d) => path.join(base, d));
@@ -180,7 +184,9 @@ function cmdMine() {
   if (main.length >= 3) for (const s of main) if (tot(s) > 2 * med) add('heavy-session', Math.round(tot(s) / med), `Session used ${fmtInt(tot(s))} tokens (${(tot(s) / med).toFixed(1)}× median)`, s.id);
   const git = gitStats(sinceStr);
   for (const r of git?.reverts || []) add('revert', 3, `Revert commit ${r.hash}: ${r.subject}`);
-  const plan = parsePlan(path.join(ROOT, 'docs/PLAN.md'));
+  // icesuite: the plan the progress page tracks (progress.config.json "plan"), else docs/PLAN.md.
+  let planRel = 'docs/PLAN.md'; try { planRel = JSON.parse(fs.readFileSync(path.join(ROOT, 'progress.config.json'), 'utf8')).plan || planRel; } catch {}
+  const plan = parsePlan(path.join(ROOT, planRel));
   if (plan?.open) add('open-tasks', plan.open, `${plan.open} plan task(s) still unticked at post-mortem time`);
   const journal = parseJournal(path.join(PM_DIR, 'JOURNAL.md'));
   for (const e of journal?.withIssues || []) add('journal-issue', 3, `${e.date} ${e.surface}: ${[e.issues && 'issue: ' + e.issues, e.corrections && 'correction: ' + e.corrections].filter(Boolean).join(' / ')}`);
@@ -381,8 +387,10 @@ ${f.recommendations.map((r0) => { const r = recById[r0.id]; return `<div class="
 }
 function which(bin) { for (const d of (process.env.PATH || '').split(':')) { const p = path.join(d, bin); try { fs.accessSync(p, fs.constants.X_OK); return p; } catch {} } return null; }
 async function renderPDF(htmlFile, pdfFile) {
-  const req = createRequire(path.join(ROOT, 'noop.js'));
-  let pw = null; try { pw = req(req.resolve('playwright')); } catch {}
+  let pw = null;
+  for (const from of [path.join(ROOT, 'noop.js'), import.meta.url]) { // icesuite: also next to devkit's own install
+    if (pw) break; try { const req = createRequire(from); pw = req(req.resolve('playwright')); } catch {}
+  }
   const bins = [process.env.PM_BROWSER, 'chromium', 'chromium-browser', 'google-chrome', 'google-chrome-stable', 'microsoft-edge', 'brave-browser'].filter(Boolean);
   const bin = bins.map((b) => (b.includes('/') ? b : which(b))).find(Boolean);
   if (!bin && pw) {

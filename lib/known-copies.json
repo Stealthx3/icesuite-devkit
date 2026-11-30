@@ -1,0 +1,28 @@
+{
+  "description": "SHA-256 of every copy of each tool found in the IceSuite repositories' histories (29 Nov 2026). icesuite init --shims replaces only copies listed here (or identical to devkit's own); icesuite audit uses them to tell a known retired copy from a local edit.",
+  "tools": {
+    "lab.sh": [
+      "07e23713df48b659d07c465ac7f23f4fd3035039d44d6f4b91f1e07ce19b481d",
+      "090ad0d1fabc27ebb656fbc8998d4c0c3a520b366b19dedc0337978995679553",
+      "1f52e43ba1ce2813c3968cbc9ddac64543f539a1fb57cb7f8039cd4cc0fce31a",
+      "e76f190975845bfec88edb8668874c7d62e33926be5456c80d62fcd63e0ea63a"
+    ],
+    "progress.mjs": [
+      "5477bab5757c1855cf7ef3bc20f70bc310c052eaf902f8524710f985bea6e46d",
+      "d8b8c52e219bf3678c2fbe919baaf5c466e21397f2d45f304961d2fbcecf0dc0",
+      "e2d1f3791b58b736bd237930360dd6eda9d86b42439a66c70d7fc29d51a05ed0"
+    ],
+    "phone-alerts.mjs": [
+      "23ba53875efcfaf4baa026ad91e5cb1efe83619989f832fbd1faef14f679c6f3"
+    ],
+    "pii-scan.mjs": [
+      "4c798cb4ebd35fb1e0ae792bfa492499f21bab76ec7510a672aae02dcb7fab9b"
+    ],
+    "repo-check.mjs": [
+      "b7831aec75ea94c21c6a9006f4b50fab0ff8218de92d9e0c2a30a011bc7b9e63"
+    ],
+    "postmortem.mjs": [
+      "b7eaf7ff1620635929c416f0ca55ef9d693e948e4cd8373c0cd45aaac9b79180"
+    ]
+  }
+}

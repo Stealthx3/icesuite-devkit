@@ -8,10 +8,10 @@ Hashes are the first 12 hex digits of SHA-256.
 | --- | --- | --- | --- | --- | --- |
 | `tools/lab.sh` | `icesuite lab` | AudioCaps `scripts/lab.sh`, local `main` at `b5f1d56` (3 unpushed commits on `origin/main` `da20513`) | `1f52e43ba1ce` | VM-LAB-STANDARD v1.2 §10 (`07e23713df48`) plus `put` | See *lab.sh* below |
 | `tools/progress.mjs` | `icesuite progress` | IceFin Player `scripts/progress.mjs` at `426dd69` (last change `ce5e50d`, 9 Nov) | `e2d1f3791b58` | — | Verbatim |
-| `tools/phone-alerts.mjs` | `icesuite alert` | PHONE-ALERTS-STANDARD v1 §8 | `23ba53875efc` | IceFin Player and AudioCaps copies | Verbatim |
+| `tools/phone-alerts.mjs` | `icesuite alert` | PHONE-ALERTS-STANDARD v1 §8 | `23ba53875efc` | IceFin Player and AudioCaps copies | Default backup channel from `machine.json` (Phase 2) |
 | `tools/pii-scan.mjs` | `icesuite pii` | PII-REDACTION-STANDARD v1 §10 | `4c798cb4ebd3` | IceFin Player, AudioCaps and IceBreaker copies | Verbatim |
 | `tools/repo-check.mjs` | `icesuite repo-check` | REPO-STRUCTURE-STANDARD v1 §10 | `b7831aec75ea` | AudioCaps copy at `da20513` | Verbatim |
-| `tools/postmortem.mjs` | `icesuite postmortem` | POST-MORTEM-STANDARD v1 §11 | `b7eaf7ff1620` | IceBreaker (`argosy-desktop`) copy at `493eea5` | Verbatim (generalized in Phase 2) |
+| `tools/postmortem.mjs` | `icesuite postmortem` | POST-MORTEM-STANDARD v1 §11 | `b7eaf7ff1620` | IceBreaker (`argosy-desktop`) copy at `493eea5` | Generalized in Phase 2 (below) |
 
 ## The two drifted copies
 
@@ -43,3 +43,16 @@ IceFin Player's copy is the v1 master plus per-phase fills, a "current phase" ma
 but not current shows *In progress*, not *Not started*) and an optional README badge (`"badge"` in the config).
 devkit takes it verbatim. On AudioCaps' config the numbers are unchanged; the bar is drawn the IceFin way.
 `test/golden/progress.test.mjs` checks both; `test/golden/real-configs.mjs` runs it on the real configs.
+
+## Phase 2 changes (machine settings and generalization)
+
+Every change is inert unless its new setting is present, so the golden tests above still hold unchanged.
+
+| Tool | Change | Trigger |
+| --- | --- | --- |
+| `lab.sh` | `LAB_BASE=<name>` picks a named base volume (and its OS variant) from `machine.json` `lab.bases`; an unknown name stops with exit 2 | `LAB_BASE` set |
+| `lab.sh` | `up` refuses to start a guest when `LAB_MAX_GUESTS` `lab-*` guests already run on the host; `doctor` prints the count | `LAB_MAX_GUESTS` set (`machine.json` `lab.maxGuests`) |
+| `phone-alerts.mjs` | The backup channel defaults to `machine.json` `alerts.backup`; a project's own config still wins | `ICESUITE_ALERT_BACKUP` set by `icesuite alert` |
+| `postmortem.mjs` | The plan is the one `progress.config.json` names (else `docs/PLAN.md`) | a `plan` key |
+| `postmortem.mjs` | Transcripts from every git worktree of the repository are mined, not just the main folder's | other worktrees with transcripts |
+| `postmortem.mjs` | Playwright is also found next to devkit's own install, so non-Node projects can render the PDF | no project-local Playwright |

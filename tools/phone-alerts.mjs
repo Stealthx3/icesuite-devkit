@@ -35,7 +35,9 @@ const settings = () => Object.fromEntries(PRECEDENCE.map((k) => [k, readJSON(FIL
 function config() {
   const base = readJSON(path.join(ROOT, '.claude/phone-alerts.json'), 'phone-alerts.json') || {};
   const local = readJSON(path.join(ROOT, '.claude/phone-alerts.local.json'), 'phone-alerts.local.json') || {};
-  return { remind: 'every-session', events: DEFAULT_EVENTS, backup: null, ...base, ...local };
+  // icesuite: the machine's default backup channel (machine.json alerts.backup), passed by the dispatcher.
+  let machine = null; try { machine = process.env.ICESUITE_ALERT_BACKUP ? JSON.parse(process.env.ICESUITE_ALERT_BACKUP) : null; } catch {}
+  return { remind: 'every-session', events: DEFAULT_EVENTS, backup: machine, ...base, ...local };
 }
 const effective = (S, key) => { for (const k of PRECEDENCE) if (S[k] && S[k][key] !== undefined) return { value: S[k][key], from: k }; return { value: undefined, from: null }; };
 const hasHook = (s, event) => ((s && s.hooks && s.hooks[event]) || []).some((g) => (g.hooks || []).some((h) => JSON.stringify(h).includes('phone-alerts.mjs')));

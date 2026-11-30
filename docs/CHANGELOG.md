@@ -16,5 +16,14 @@ so removing one is a major version.
 - The six tools imported with their origins (`tools/ORIGINS.md`): `lab.sh` (VM Lab v1.2 with AudioCaps' `put`
   and the VMDisks pool default), `progress.mjs` (IceFin Player's: per-phase fills, current phase, badge),
   `phone-alerts.mjs`, `pii-scan.mjs`, `repo-check.mjs`, `postmortem.mjs`.
+- The `icesuite` dispatcher: `lab`, `progress`, `alert`, `pii`, `repo-check`, `postmortem`, `init`, `update`,
+  `doctor`, `version`, `help`; a one-line warning when the running devkit is not the repository's pin.
+- `machine.json` feeds the lab (pool, base, named bases with `LAB_BASE`, a host-wide guest limit) and the
+  phone-alert backup channel.
+- `icesuite init` (detects the manifest; `--shims` replaces known script copies with shims) and `icesuite update`
+  (changelog first, `--yes` to apply).
+- Plug-ins: npm packages that add commands and own manifest sections, validated by their own schemas.
+- `action.yml`: a GitHub Action that installs the pinned devkit and runs `icesuite doctor`.
+- `postmortem`: the plan from `progress.config.json`, transcripts from every worktree, Playwright from devkit.
 - Golden tests: every `lab.sh` command against the retired copies with stubbed libvirt tools, and
   `progress.mjs` against both retired copies, in CI and on IceFin Player's and AudioCaps' real configs.

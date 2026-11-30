@@ -1,0 +1,30 @@
+name: icesuite-devkit
+description: Install the icesuite command at the devkit version this repository pins in .icesuite.json, then run icesuite doctor.
+inputs:
+  version:
+    description: Devkit version to install instead of the pin (rarely needed).
+    required: false
+    default: ''
+  doctor:
+    description: Run `icesuite doctor` after installing.
+    required: false
+    default: 'true'
+outputs:
+  version:
+    description: The devkit version installed.
+    value: ${{ steps.install.outputs.version }}
+runs:
+  using: composite
+  steps:
+    - id: install
+      shell: bash
+      env:
+        WANT: ${{ inputs.version }}
+      run: |
+        v="$WANT"
+        if [ -z "$v" ]; then v="$(node -p "require('./.icesuite.json').devkit")"; fi
+        npm install -g --no-audit --no-fund "https://github.com/Stealthx3/icesuite-devkit/releases/download/v$v/icesuite-devkit-$v.tgz"
+        echo "version=$v" >> "$GITHUB_OUTPUT"
+    - if: inputs.doctor == 'true'
+      shell: bash
+      run: icesuite doctor

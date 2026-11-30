@@ -21,13 +21,13 @@ is generated from the checkboxes below (Progress Bar Standard).
 - [ ] **1.5** Gate: progress pages identical or every difference approved; `icesuite lab doctor` passes on both
 
 ## Phase 2 — Package
-- [ ] **2.1** The `icesuite` dispatcher with every tool as a subcommand
-- [ ] **2.2** Per-machine settings from `machine.json` feed the lab and phone alerts
-- [ ] **2.3** `icesuite init` and `icesuite update` (changelog shown first)
-- [ ] **2.4** Shims for `scripts/*.sh` and `scripts/*.mjs`
-- [ ] **2.5** `icesuite postmortem` generalized from IceBreaker's copy
-- [ ] **2.6** Plug-in commands (for icesuite-forkkit) and a GitHub Action that installs the pin
-- [ ] **2.7** Gate: IceFin Player and AudioCaps run every tool through devkit in their lab guests
+- [x] **2.1** The `icesuite` dispatcher with every tool as a subcommand
+- [x] **2.2** Per-machine settings from `machine.json` feed the lab and phone alerts
+- [x] **2.3** `icesuite init` and `icesuite update` (changelog shown first)
+- [x] **2.4** Shims for `scripts/*.sh` and `scripts/*.mjs`
+- [x] **2.5** `icesuite postmortem` generalized from IceBreaker's copy
+- [x] **2.6** Plug-in commands (for icesuite-forkkit) and a GitHub Action that installs the pin
+- [x] **2.7** Gate: IceFin Player and AudioCaps run every tool through devkit in their lab guests
 
 ## Phase 3 — Audit
 - [ ] **3.1** `icesuite audit`: each standard's own check in each repository

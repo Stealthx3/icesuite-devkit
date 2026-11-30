@@ -16,6 +16,14 @@ ENVF="${LAB_ENV:-lab.env}"; [[ "$ENVF" == /* ]] || ENVF="$ROOT/$ENVF"   # LAB_EN
 # shellcheck disable=SC1090
 source "$ENVF"
 
+# icesuite: LAB_BASE=<name> picks a named base volume from machine.json (passed as LAB_BASES="name=vol:variant ...").
+if [ -n "${LAB_BASE:-}" ]; then
+  for b in ${LAB_BASES:-}; do
+    if [ "${b%%=*}" = "$LAB_BASE" ]; then v="${b#*=}"; LAB_BASE_VOL="${v%%:*}"; [ -n "${v#*:}" ] && LAB_OS_VARIANT="${v#*:}"; fi
+  done
+  [[ " ${LAB_BASES:-} " == *" $LAB_BASE="* ]] || { echo "lab: LAB_BASE=$LAB_BASE is not a base named in machine.json (lab.bases)" >&2; exit 2; }
+fi
+
 : "${LAB_PROJECT:?}" "${LAB_URI:=qemu:///system}" "${LAB_KIND:=vm}" "${LAB_NET:=default}"
 : "${LAB_POOL:=VMDisks}" "${LAB_BASE_VOL:=}" "${LAB_OS_VARIANT:=debian12}" "${LAB_VCPUS:=2}"
 : "${LAB_RAM_MB:=4096}" "${LAB_DISK_GB:=20}" "${LAB_USER:=lab}" "${LAB_SSH_KEY:=$HOME/.ssh/id_ed25519.pub}"
@@ -62,6 +70,12 @@ wait_ssh() {
     sleep 2
   done
   die "SSH to $n ($ip) not ready after 120s"
+}
+
+check_guests() { # icesuite: LAB_MAX_GUESTS (machine.json lab.maxGuests) caps running lab-* guests on this host
+  [ -n "${LAB_MAX_GUESTS:-}" ] || return 0
+  local running; running="$(V list --name --state-running 2>/dev/null | grep -c '^lab-' || true)"
+  (( running < LAB_MAX_GUESTS )) || die "guest limit: $running lab guests already running (LAB_MAX_GUESTS=$LAB_MAX_GUESTS); shut one down first"
 }
 
 check_ram() {
@@ -162,6 +176,7 @@ cmd_doctor() {
   [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && ok "graphical session (lab.sh view works)" || wa "no DISPLAY here: lab.sh view can't open windows; open virt-manager manually"
   echo "  host: $(nproc) CPUs, $(awk '/MemTotal/ {print int($2/1048576)}' /proc/meminfo) GB RAM, $(awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo) MB free"
   echo "  lab guests: $(virsh -q -c "$LAB_URI" list --all --name 2>/dev/null | grep -c '^lab-' || true)"
+  [ -z "${LAB_MAX_GUESTS:-}" ] || echo "  running lab guests: $(virsh -q -c "$LAB_URI" list --name --state-running 2>/dev/null | grep -c '^lab-' || true) of LAB_MAX_GUESTS=$LAB_MAX_GUESTS"
   [ $bad -eq 0 ] && echo "doctor: OK" || { echo "doctor: FAILED"; exit 1; }
 }
 
@@ -169,12 +184,13 @@ cmd_up() {
   local role="${1:-main}" n; n="$(name_of "$role")"; guard "$n"
   local meta="title=lab $LAB_PROJECT ($role),description=lab:$LAB_PROJECT"
   if exists "$n"; then
-    [ "$(state "$n")" = running ] || { check_ram; V start "$n" >/dev/null; }
+    [ "$(state "$n")" = running ] || { check_guests; check_ram; V start "$n" >/dev/null; }
     auto_view "$role"
     if [ "$LAB_KIND" = vm ]; then wait_ssh "$n"; echo "up: $n running"; echo "ip: $(ip_of "$n")"
     else echo "up: $n running (lxc)"; fi
     return 0
   fi
+  check_guests
   check_ram
   if [ "$LAB_KIND" = lxc ]; then
     local fs="/var/lib/libvirt/lxc/$n"
