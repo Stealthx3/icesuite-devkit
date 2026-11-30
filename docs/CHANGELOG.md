@@ -6,7 +6,7 @@ so removing one is a major version.
 
 ## [Unreleased]
 
-## [1.0.0] - 2026-12-06
+## [1.0.0] - 2026-11-30
 
 First release: the six standards' tools as one `icesuite` command, each a drop-in replacement for the copy it
 retires (golden-tested against every retired copy), plus `init`, `update`, `doctor`, plug-ins and the suite audit.
