@@ -1,0 +1,27 @@
+{
+  "name": "icesuite-devkit",
+  "version": "0.1.0",
+  "description": "The IceSuite standards' tools as one versioned package: lab guests, progress pages, phone alerts, PII scan, repo check, post-mortems and the suite audit, behind one icesuite command.",
+  "license": "MIT",
+  "author": "Stealthx3",
+  "homepage": "https://github.com/Stealthx3/icesuite-devkit#readme",
+  "repository": { "type": "git", "url": "git+https://github.com/Stealthx3/icesuite-devkit.git" },
+  "bugs": { "url": "https://github.com/Stealthx3/icesuite-devkit/issues" },
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "bin": { "icesuite": "bin/icesuite.mjs" },
+  "exports": {
+    ".": "./lib/index.mjs",
+    "./manifest": "./lib/manifest.mjs",
+    "./machine": "./lib/machine.mjs",
+    "./schema": "./lib/schema.mjs",
+    "./schemas/*": "./schemas/*",
+    "./package.json": "./package.json"
+  },
+  "files": ["bin/", "lib/", "schemas/", "tools/", "docs/CHANGELOG.md", "LICENSE", "README.md"],
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "lint:sh": "shellcheck tools/*.sh",
+    "pii": "node tools/pii-scan.mjs scan"
+  }
+}

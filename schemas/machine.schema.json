@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Stealthx3/icesuite-devkit/main/schemas/machine.schema.json",
+  "title": "machine.json",
+  "description": "Per-machine devkit settings at ~/.config/icesuite/machine.json (or $ICESUITE_MACHINE). Never committed to any repository: it holds this machine's pools, paths and endpoints. Every key is optional; a missing file is valid (CI has none).",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "const": 1 },
+    "workspaces": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true,
+      "description": "Folders that hold the repositories (each child with a .git is one). The audit walks these. A leading ~ is expanded."
+    },
+    "aiAssets": { "type": "string", "minLength": 1, "description": "Folder of the ai-assets standards masters. The audit compares vendored copies with these." },
+    "lab": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Defaults for every project's lab. A project's lab.env still wins for any key it sets.",
+      "properties": {
+        "uri": { "type": "string", "description": "LAB_URI, e.g. qemu:///system" },
+        "net": { "type": "string", "description": "LAB_NET: libvirt network" },
+        "pool": { "type": "string", "minLength": 1, "description": "LAB_POOL: the storage pool that holds lab disks and base volumes" },
+        "baseVol": { "type": "string", "description": "LAB_BASE_VOL: default base volume in the pool" },
+        "osVariant": { "type": "string", "description": "LAB_OS_VARIANT matching baseVol" },
+        "sshKey": { "type": "string", "description": "LAB_SSH_KEY: public key injected into guests" },
+        "hostReserveMb": { "type": "integer", "minimum": 0, "description": "LAB_HOST_RESERVE_MB" },
+        "maxGuests": { "type": "integer", "minimum": 1, "description": "LAB_MAX_GUESTS: lab-* guests allowed to run at once on this host, across all projects. lab up refuses beyond it." },
+        "bases": {
+          "type": "object",
+          "description": "Named base volumes in the pool, so lab.env can say LAB_BASE=<name> instead of a file name.",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["vol"],
+            "additionalProperties": false,
+            "properties": {
+              "vol": { "type": "string", "minLength": 1 },
+              "osVariant": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "alerts": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "backup": {
+          "type": "object",
+          "description": "Default phone-alert backup channel (Phone Alerts Standard §6), used when a project has no .claude/phone-alerts.local.json backup.",
+          "required": ["url"],
+          "additionalProperties": false,
+          "properties": {
+            "type": { "enum": ["ntfy", "json"] },
+            "url": { "type": "string", "pattern": "^https?://" },
+            "token": { "type": "string" },
+            "priority": { "type": "string" }
+          }
+        }
+      }
+    }
+  }
+}

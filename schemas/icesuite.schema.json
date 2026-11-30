@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Stealthx3/icesuite-devkit/main/schemas/icesuite.schema.json",
+  "title": ".icesuite.json",
+  "description": "A repository's devkit pin and project settings. Committed at the repository root. Holds no machine-specific or personal values: those live in ~/.config/icesuite/machine.json.",
+  "type": "object",
+  "required": ["schemaVersion", "devkit", "project"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "const": 1, "description": "Version of this file's format. Bumped only with a devkit major version." },
+    "devkit": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$",
+      "description": "The exact devkit version this repository uses (no ranges). CI installs this tag; the CLI warns when its own version differs."
+    },
+    "project": {
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "description": "Kebab-case project id, usually the repository name." },
+        "title": { "type": "string", "minLength": 1, "description": "Display name, e.g. IceFin Player." },
+        "repo": { "type": "string", "pattern": "^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$", "description": "GitHub owner/name." },
+        "kind": { "enum": ["app", "library", "tool", "service", "site", "docs"] },
+        "visibility": { "enum": ["public", "private"], "default": "public", "description": "private: never pushed to GitHub (local only)." }
+      }
+    },
+    "standards": {
+      "type": "object",
+      "description": "The ai-assets standards this repository adopts, by file stem, with the version of its vendored copy under docs/standards/. The audit compares each copy with the master.",
+      "propertyNames": { "pattern": "^[A-Z0-9-]+-STANDARD$" },
+      "additionalProperties": { "type": "string", "pattern": "^v[0-9]+(\\.[0-9]+)*$" }
+    },
+    "lab": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "env": { "type": "string", "default": "lab.env", "description": "Path of the lab config (VM Lab Standard §5), relative to the repository root." },
+        "roles": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" }, "uniqueItems": true, "description": "Guest roles in use; the first is the default." },
+        "extraEnvs": { "type": "array", "items": { "type": "string" }, "uniqueItems": true, "description": "Other lab configs selected with LAB_ENV, e.g. lab.lxc.env." }
+      }
+    },
+    "progress": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "config": { "type": "string", "default": "progress.config.json", "description": "Path of the Progress Bar Standard config, relative to the repository root." }
+      }
+    },
+    "pii": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "config": { "type": "string", "default": ".pii-redaction.json" }
+      }
+    },
+    "plugins": {
+      "type": "object",
+      "description": "Devkit plug-ins this repository uses (npm package name → exact version). Each plug-in owns the top-level sections it declares, e.g. icesuite-forkkit owns \"fork\".",
+      "propertyNames": { "pattern": "^(@[a-z0-9-]+/)?[a-z0-9][a-z0-9.-]*$" },
+      "additionalProperties": { "type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$" }
+    },
+    "audit": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "skip": { "type": "array", "items": { "type": "string" }, "uniqueItems": true, "description": "Audit check ids not run here, each with a decision-log entry." },
+        "intended": {
+          "type": "array",
+          "description": "Differences the audit reports as notes, not failures.",
+          "items": {
+            "type": "object",
+            "required": ["check", "path", "why"],
+            "additionalProperties": false,
+            "properties": {
+              "check": { "type": "string" },
+              "path": { "type": "string" },
+              "why": { "type": "string", "minLength": 3 }
+            }
+          }
+        }
+      }
+    }
+  },
+  "patternProperties": {
+    "^x-": { "description": "Free-form extension data, ignored by devkit." }
+  },
+  "additionalProperties": {
+    "description": "Any other top-level section must be owned by a plug-in listed in \"plugins\" (checked by the loader, which then hands the section to that plug-in's own schema)."
+  }
+}
