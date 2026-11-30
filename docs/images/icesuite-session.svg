@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="476" viewBox="0 0 980 476" role="img" aria-label="A terminal running icesuite doctor and icesuite audit over four IceSuite repositories">
+  <title>icesuite doctor and icesuite audit</title>
+  <style>
+    text{font-family:"DejaVu Sans Mono","Noto Sans Mono",Menlo,Consolas,monospace;font-size:13px}
+    .p{fill:#2DD7FF}.c{fill:#EAF4FB}.m{fill:#7FA8BF}.ok{fill:#5fd38d}.w{fill:#f2c25b}.f{fill:#ff7b72}.h{fill:#80E5FF;font-weight:700}
+  </style>
+  <rect width="980" height="476" rx="12" fill="#03202B"/>
+  <rect width="980" height="34" rx="12" fill="#06445E"/><rect y="22" width="980" height="12" fill="#06445E"/>
+  <circle cx="22" cy="17" r="6" fill="#0A7FAE"/><circle cx="42" cy="17" r="6" fill="#0A7FAE"/><circle cx="62" cy="17" r="6" fill="#0A7FAE"/>
+  <text x="490" y="22" text-anchor="middle" class="m">icesuite-devkit 1.0.0</text>
+    <text x="20" y="58"><tspan class="p">$ </tspan><tspan class="c">icesuite doctor</tspan></text>
+    <text x="20" y="78" class="h" xml:space="preserve">icesuite doctor · devkit 1.0.0</text>
+    <text x="20" y="98" class="ok" xml:space="preserve">  ✓ Node 22.22.1</text>
+    <text x="20" y="118" class="ok" xml:space="preserve">  ✓ .icesuite.json valid (icesuite-devkit)</text>
+    <text x="20" y="138" class="ok" xml:space="preserve">  ✓ devkit 1.0.0 matches the pin</text>
+    <text x="20" y="158" class="ok" xml:space="preserve">  ✓ lab: lab.env</text>
+    <text x="20" y="178" class="ok" xml:space="preserve">  ✓ progress: progress.config.json</text>
+    <text x="20" y="198" class="ok" xml:space="preserve">  ✓ machine.json valid (lab defaults: uri, net, pool, baseVol, osVariant, maxGuests, 2 named base(s); 1 workspace(s); ai-assets path)</text>
+    <text x="20" y="218" class="h" xml:space="preserve">doctor: ready</text>
+    <text x="20" y="238" class="c" xml:space="preserve"></text>
+    <text x="20" y="258"><tspan class="p">$ </tspan><tspan class="c">icesuite audit --only audiocaps,icefin-player,argosy-desktop,icetube</tspan></text>
+    <text x="20" y="278" class="h" xml:space="preserve">audit: 4 repositories · 4 fail · 15 warn · 8 note</text>
+    <text x="20" y="298" class="w" xml:space="preserve">  ! argosy-desktop           no pin · 0 fail · 2 warn</text>
+    <text x="20" y="318" class="w" xml:space="preserve">  ! audiocaps                no pin · 0 fail · 5 warn</text>
+    <text x="20" y="338" class="f" xml:space="preserve">  ✗ icefin-player            no pin · 1 fail · 3 warn</text>
+    <text x="20" y="358" class="w" xml:space="preserve">  ! icetube                  no pin · 0 fail · 5 warn</text>
+    <text x="20" y="378" class="f" xml:space="preserve">  ✗ drift: lab.sh: 3 different copies all claiming v1.2 …</text>
+    <text x="20" y="398" class="f" xml:space="preserve">  ✗ drift: progress.mjs: 2 different copies all claiming v1 …</text>
+    <text x="20" y="418" class="f" xml:space="preserve">  ✗ ai-assets: 1 errors · 0 warnings</text>
+    <text x="20" y="438" class="m" xml:space="preserve">report: ~/.local/state/icesuite/audit/audit-2026-11-30.md · ~/.local/state/icesuite/audit/audit-2026-11-30.json</text>
+</svg>

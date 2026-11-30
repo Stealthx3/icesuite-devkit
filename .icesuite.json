@@ -1,7 +1,7 @@
 {
   "$schema": "./schemas/icesuite.schema.json",
   "schemaVersion": 1,
-  "devkit": "0.1.0",
+  "devkit": "1.0.0",
   "project": { "name": "icesuite-devkit", "title": "icesuite-devkit", "repo": "Stealthx3/icesuite-devkit", "kind": "tool" },
   "standards": {
     "PII-REDACTION-STANDARD": "v1",
