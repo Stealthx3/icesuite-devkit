@@ -9,7 +9,8 @@
     "Stealthx3",
     "getty@tty1.service",
     "serial-getty@ttyS0.service",
-    "52:54:00:00:00:01"
+    "52:54:00:00:00:01",
+    "gate@example.invalid"
   ],
   "skip": []
 }
