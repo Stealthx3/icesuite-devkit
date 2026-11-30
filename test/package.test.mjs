@@ -1,0 +1,145 @@
+// Phase 2: the dispatcher, machine settings, plug-ins, init, update and shims.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { changelog, between } from '../lib/update.mjs';
+import { shimText } from '../lib/shims.mjs';
+
+const here = path.dirname(new URL(import.meta.url).pathname);
+const BIN = path.resolve(here, '../bin/icesuite.mjs');
+const STUBS = path.join(here, 'golden/stubs');
+const VERSION = JSON.parse(fs.readFileSync(path.join(here, '../package.json'), 'utf8')).version;
+const tmp = () => fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'icesuite-p2-')));
+
+/** A scratch repository with a manifest, a lab.env without a pool, and a machine file. */
+function repo({ labEnv = '', machine = {}, manifest = {} } = {}) {
+  const d = tmp();
+  fs.writeFileSync(path.join(d, 'key.pub'), 'ssh-ed25519 AAAAtest lab@example'); fs.writeFileSync(path.join(d, 'key'), 'x');
+  fs.writeFileSync(path.join(d, 'lab.env'), `LAB_PROJECT=demo\nLAB_RAM_MB=1\nLAB_HOST_RESERVE_MB=0\nLAB_SSH_KEY="${d}/key.pub"\nLAB_AUTO_VIEW=0\n${labEnv}`);
+  fs.writeFileSync(path.join(d, '.icesuite.json'), JSON.stringify({ schemaVersion: 1, devkit: VERSION, project: { name: 'demo' }, lab: { env: 'lab.env' }, ...manifest }));
+  fs.writeFileSync(path.join(d, 'machine.json'), JSON.stringify(machine));
+  return d;
+}
+const run = (d, args, env = {}) => spawnSync(process.execPath, [BIN, ...args], {
+  cwd: d, encoding: 'utf8',
+  env: { PATH: `${STUBS}:${path.dirname(process.execPath)}:/usr/bin:/bin`, HOME: d, ICESUITE_MACHINE: path.join(d, 'machine.json'), STUB_LOG: path.join(d, 'stub.log'), ...env },
+});
+
+test('lab: machine.json supplies the pool and base; lab.env still wins', () => {
+  let d = repo({ machine: { lab: { pool: 'pool-from-machine', baseVol: 'base-m.qcow2' } } });
+  let r = run(d, ['lab', 'doctor']);
+  assert.match(r.stdout, /pool pool-from-machine running/); assert.match(r.stdout, /base volume base-m\.qcow2/);
+  d = repo({ labEnv: 'LAB_POOL=pool-from-lab-env\n', machine: { lab: { pool: 'pool-from-machine' } } });
+  r = run(d, ['lab', 'doctor']);
+  assert.match(r.stdout, /pool pool-from-lab-env running/);
+});
+
+test('lab: LAB_BASE picks a named base from machine.json; an unknown name stops', () => {
+  const machine = { lab: { bases: { deb: { vol: 'deb13.qcow2', osVariant: 'debian13' } } } };
+  let r = run(repo({ labEnv: 'LAB_BASE=deb\n', machine }), ['lab', 'doctor']);
+  assert.match(r.stdout, /base volume deb13\.qcow2/);
+  r = run(repo({ labEnv: 'LAB_BASE=nope\n', machine }), ['lab', 'doctor']);
+  assert.equal(r.status, 2); assert.match(r.stderr, /LAB_BASE=nope is not a base/);
+});
+
+test('lab: maxGuests refuses a fourth running guest, and doctor reports the count', () => {
+  const d = repo({ machine: { lab: { maxGuests: 3 } } });
+  const env = { STUB_EXISTS: 'lab-a-main lab-b-main lab-c-main' };
+  const r = run(d, ['lab', 'up'], env);
+  assert.equal(r.status, 1); assert.match(r.stderr, /guest limit: 3 lab guests already running/);
+  assert.match(run(d, ['lab', 'doctor'], env).stdout, /running lab guests: 3 of LAB_MAX_GUESTS=3/);
+  assert.equal(run(repo(), ['lab', 'up'], env).status, 0, 'no limit without machine.json');
+});
+
+test('alert: the machine backup channel is used when the project has none', () => {
+  const d = repo({ machine: { alerts: { backup: { url: 'https://ntfy.example.org/t' } } } });
+  assert.match(run(d, ['alert', 'check']).stdout, /backup channel: ntfy via ntfy\.example\.org/);
+  assert.match(run(repo(), ['alert', 'check']).stdout, /no backup channel/);
+});
+
+test('progress: the manifest names the config', () => {
+  const d = repo({ manifest: { progress: { config: 'cfg/p.json' } } });
+  fs.mkdirSync(path.join(d, 'cfg/docs'), { recursive: true });
+  fs.writeFileSync(path.join(d, 'cfg/p.json'), JSON.stringify({ plan: 'docs/PLAN.md', out: 'out.html' }));
+  fs.writeFileSync(path.join(d, 'cfg/docs/PLAN.md'), '## Phase 1 — A\n- [x] **1.1** a\n- [ ] **1.2** b\n');
+  const r = run(path.join(d, 'cfg'), ['progress']);
+  assert.equal(r.status, 0, r.stderr); assert.match(r.stdout, /1\/2 \(50%\)/); assert.ok(fs.existsSync(path.join(d, 'cfg/out.html')));
+});
+
+test('pin warning on stderr only when the pin differs', () => {
+  const d = repo({ manifest: { devkit: '0.0.1' } });
+  assert.match(run(d, ['pii', 'nope']).stderr, /pins 0\.0\.1/);
+  assert.doesNotMatch(run(repo(), ['pii', 'nope']).stderr, /pins/);
+});
+
+test('plug-ins: commands, owned sections and their schemas', () => {
+  const p = tmp(); const pkg = path.join(p, 'icesuite-demo');
+  fs.mkdirSync(path.join(pkg, 'bin'), { recursive: true });
+  fs.writeFileSync(path.join(pkg, 'package.json'), JSON.stringify({ name: 'icesuite-demo', version: '0.2.0', icesuite: { commands: { demo: 'bin/demo.mjs' }, sections: { demo: 'demo.schema.json' } } }));
+  fs.writeFileSync(path.join(pkg, 'demo.schema.json'), JSON.stringify({ type: 'object', required: ['upstream'], properties: { upstream: { type: 'string' } } }));
+  fs.writeFileSync(path.join(pkg, 'bin/demo.mjs'), 'console.log("demo", process.env.ICESUITE_ROOT, process.argv.slice(2).join(" ")); process.exit(3);');
+  const env = { ICESUITE_PLUGIN_PATH: p };
+  let d = repo({ manifest: { plugins: { 'icesuite-demo': '0.2.0' }, demo: { upstream: 'a/b' } } });
+  let r = run(d, ['demo', 'x', 'y'], env);
+  assert.equal(r.status, 3); assert.equal(r.stdout.trim(), `demo ${d} x y`);
+  assert.match(run(d, ['doctor'], env).stdout, /plug-in icesuite-demo 0\.2\.0: demo/);
+  assert.match(run(d, ['help'], env).stdout, /demo\s+from icesuite-demo 0\.2\.0/);
+  d = repo({ manifest: { plugins: { 'icesuite-demo': '0.2.0' }, demo: {} } });
+  r = run(d, ['doctor'], env); assert.equal(r.status, 1); assert.match(r.stdout, /missing required "upstream"/);
+  d = repo({ manifest: { plugins: { 'icesuite-demo': '0.2.0' }, demo: { upstream: 'a/b' } } });
+  r = run(d, ['doctor']); assert.equal(r.status, 0, r.stdout); assert.match(r.stdout, /not installed/);
+});
+
+test('init: detects the repository; --shims replaces only known copies', () => {
+  const d = tmp();
+  spawnSync('git', ['init', '-q', d]); spawnSync('git', ['-C', d, 'remote', 'add', 'origin', 'https://github.com/Example/My-App.git']);
+  fs.mkdirSync(path.join(d, 'docs/standards'), { recursive: true }); fs.mkdirSync(path.join(d, 'scripts'));
+  fs.writeFileSync(path.join(d, 'docs/standards/VM-LAB-STANDARD.md'), '# VM Lab Standard (v1.2)\n');
+  fs.writeFileSync(path.join(d, 'lab.env'), 'LAB_PROJECT=x\n'); fs.writeFileSync(path.join(d, 'lab.lxc.env'), '');
+  fs.copyFileSync(path.join(here, '../tools/pii-scan.mjs'), path.join(d, 'scripts/pii-scan.mjs'));
+  fs.copyFileSync(path.join(here, 'golden/old/lab.master-v1.2.sh'), path.join(d, 'scripts/lab.sh'));
+  fs.writeFileSync(path.join(d, 'scripts/repo-check.mjs'), '// a local edit\n');
+  const r = run(d, ['init', '--shims', '--kind', 'app']);
+  assert.equal(r.status, 1, 'a kept copy makes init exit 1'); assert.match(r.stdout, /kept scripts\/repo-check\.mjs/);
+  const m = JSON.parse(fs.readFileSync(path.join(d, '.icesuite.json'), 'utf8'));
+  assert.equal(m.project.name, path.basename(d).toLowerCase()); assert.equal(m.project.repo, 'Example/My-App'); assert.equal(m.project.kind, 'app');
+  assert.deepEqual(m.standards, { 'VM-LAB-STANDARD': 'v1.2' }); assert.deepEqual(m.lab, { env: 'lab.env', roles: ['main'], extraEnvs: ['lab.lxc.env'] });
+  assert.equal(m.devkit, VERSION);
+  assert.match(fs.readFileSync(path.join(d, 'scripts/pii-scan.mjs'), 'utf8'), /icesuite-devkit shim/);
+  assert.match(fs.readFileSync(path.join(d, 'scripts/lab.sh'), 'utf8'), /icesuite-devkit shim/);
+  assert.equal(fs.readFileSync(path.join(d, 'scripts/repo-check.mjs'), 'utf8'), '// a local edit\n');
+  assert.match(run(d, ['init']).stdout, /exists \(kept/);
+});
+
+test('shims call icesuite with the repository as root', () => {
+  const d = repo(); fs.mkdirSync(path.join(d, 'scripts')); fs.mkdirSync(path.join(d, 'sub'));
+  const binDir = tmp(); fs.symlinkSync(BIN, path.join(binDir, 'icesuite'));
+  for (const [f, c] of [['scripts/lab.sh', 'lab'], ['scripts/pii-scan.mjs', 'pii']]) { fs.writeFileSync(path.join(d, f), shimText(f, c)); fs.chmodSync(path.join(d, f), 0o755); }
+  const env = { PATH: `${binDir}:${STUBS}:${path.dirname(process.execPath)}:/usr/bin:/bin`, HOME: d, ICESUITE_MACHINE: path.join(d, 'machine.json'), STUB_EXISTS: 'lab-demo-main', STUB_LOG: path.join(d, 'stub.log') };
+  let r = spawnSync('bash', [path.join(d, 'scripts/lab.sh'), 'push'], { cwd: path.join(d, 'sub'), env, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr); assert.match(fs.readFileSync(path.join(d, 'stub.log'), 'utf8'), new RegExp(`rsync .*${d}/ lab@`));
+  r = spawnSync(process.execPath, [path.join(d, 'scripts/pii-scan.mjs'), 'nope'], { cwd: d, env, encoding: 'utf8' });
+  assert.equal(r.status, 2); assert.match(r.stdout, /pii-scan\.mjs — PII Redaction Standard/);
+});
+
+test('update: changelog sections between two versions', () => {
+  const text = '# Changelog\n\n## [Unreleased]\n- next\n\n## [1.2.0] - 2027-01-10\n### Added\n- b\n\n## [1.1.0] - 2026-12-20\n- a\n\n## [1.0.0] - 2026-12-06\n- first\n';
+  const s = changelog(text);
+  assert.deepEqual(s.map((x) => x.version), ['Unreleased', '1.2.0', '1.1.0', '1.0.0']);
+  assert.deepEqual(between(s, '1.0.0', '1.2.0').map((x) => x.version), ['1.2.0', '1.1.0']);
+  assert.equal(s[1].date, '2027-01-10'); assert.match(s[1].body, /### Added/);
+});
+
+test('update: moves the pin with --yes, refuses without it when not interactive', () => {
+  const d = repo({ manifest: { devkit: '0.0.1', $schema: 'https://raw.githubusercontent.com/Stealthx3/icesuite-devkit/v0.0.1/schemas/icesuite.schema.json' } });
+  let r = run(d, ['update']); assert.equal(r.status, 1); assert.match(r.stderr, /--yes/);
+  r = run(d, ['update', '--yes']); assert.equal(r.status, 0, r.stderr);
+  const m = JSON.parse(fs.readFileSync(path.join(d, '.icesuite.json'), 'utf8'));
+  assert.equal(m.devkit, VERSION); assert.match(m.$schema, new RegExp(`/v${VERSION}/schemas/`));
+  assert.match(run(d, ['update']).stdout, /already on/);
+  assert.equal(run(d, ['update', '--to', '0.0.1']).status, 1, 'downgrade needs a flag');
+  assert.equal(run(d, ['update', '--to', '99.0.0']).status, 1);
+});
