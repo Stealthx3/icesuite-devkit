@@ -24,6 +24,11 @@ so removing one is a major version.
   (changelog first, `--yes` to apply).
 - Plug-ins: npm packages that add commands and own manifest sections, validated by their own schemas.
 - `action.yml`: a GitHub Action that installs the pinned devkit and runs `icesuite doctor`.
+- `icesuite audit`: every repository under the machine's workspaces against the standards. It checks the pin,
+  standards copies against the ai-assets masters byte for byte, script copies (shim, devkit's own, a known retired
+  copy, or unknown edits), `LAB_POOL=default`, each adopted standard's own check, and drift across repositories.
+  It folds in the ai-assets folder audit (`asset-audit`, vendored, read-only). Output is one Markdown and one JSON
+  report, outside every repository. A manifest's `audit.intended` and `audit.skip` turn expected differences into notes.
 - `postmortem`: the plan from `progress.config.json`, transcripts from every worktree, Playwright from devkit.
 - Golden tests: every `lab.sh` command against the retired copies with stubbed libvirt tools, and
   `progress.mjs` against both retired copies, in CI and on IceFin Player's and AudioCaps' real configs.

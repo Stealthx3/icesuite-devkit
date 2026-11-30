@@ -30,10 +30,10 @@ is generated from the checkboxes below (Progress Bar Standard).
 - [x] **2.7** Gate: IceFin Player and AudioCaps run every tool through devkit in their lab guests
 
 ## Phase 3 — Audit
-- [ ] **3.1** `icesuite audit`: each standard's own check in each repository
-- [ ] **3.2** Standards copies and script copies against the ai-assets masters
-- [ ] **3.3** Devkit pins behind the latest release; `asset-audit`'s checks folded in
-- [ ] **3.4** One Markdown report and one JSON file; intended differences as notes
+- [x] **3.1** `icesuite audit`: each standard's own check in each repository
+- [x] **3.2** Standards copies and script copies against the ai-assets masters
+- [x] **3.3** Devkit pins behind the latest release; `asset-audit`'s checks folded in
+- [x] **3.4** One Markdown report and one JSON file; intended differences as notes
 - [ ] **3.5** Gate: over all eight repositories it reports the known drift and nothing false; a planted mismatch is caught
 
 ## Phase 4 — Release 1.0
