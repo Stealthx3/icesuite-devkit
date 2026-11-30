@@ -11,14 +11,14 @@ is generated from the checkboxes below (Progress Bar Standard).
 - [x] **0.4** Standards vendored under `docs/standards/`, named in `CLAUDE.md`
 - [x] **0.5** CI on Node 22 and 24: tests, `shellcheck`, PII scan of the repository
 - [x] **0.6** Progress page and README progress block
-- [ ] **0.7** Gate: CI green, schemas reviewed by the owner
+- [x] **0.7** Gate: CI green, schemas reviewed by the owner
 
 ## Phase 1 — Reconcile
 - [x] **1.1** Import the newest copy of each tool with its origin recorded
 - [x] **1.2** Merge the two `lab.sh` copies: AudioCaps' `put`, the VMDisks pool default and its `doctor` check
 - [x] **1.3** Merge the two `progress.mjs` copies on IceFin Player's version; AudioCaps' config unchanged
 - [x] **1.4** Golden tests: old copies and new commands on IceFin Player's and AudioCaps' real configs
-- [ ] **1.5** Gate: progress pages identical or every difference approved; `icesuite lab doctor` passes on both
+- [x] **1.5** Gate: progress pages identical or every difference approved; `icesuite lab doctor` passes on both
 
 ## Phase 2 — Package
 - [x] **2.1** The `icesuite` dispatcher with every tool as a subcommand
@@ -34,10 +34,10 @@ is generated from the checkboxes below (Progress Bar Standard).
 - [x] **3.2** Standards copies and script copies against the ai-assets masters
 - [x] **3.3** Devkit pins behind the latest release; `asset-audit`'s checks folded in
 - [x] **3.4** One Markdown report and one JSON file; intended differences as notes
-- [ ] **3.5** Gate: over all eight repositories it reports the known drift and nothing false; a planted mismatch is caught
+- [x] **3.5** Gate: over all eight repositories it reports the known drift and nothing false; a planted mismatch is caught
 
 ## Phase 4 — Release 1.0
 - [x] **4.1** README, a guide per command, changelog
-- [ ] **4.2** The v1.0.0 tag and GitHub release with the npm package (the release workflow is ready; the tag waits for the owner)
-- [ ] **4.3** IceFin Player issue and AudioCaps pull request for their pins
-- [ ] **4.4** Gate: the owner's go-ahead to publish v1.0.0
+- [x] **4.2** The v1.0.0 tag and GitHub release with the npm package (released 30 Nov)
+- [x] **4.3** IceFin Player issue and AudioCaps pull request for their pins
+- [x] **4.4** Gate: the owner's go-ahead to publish v1.0.0
