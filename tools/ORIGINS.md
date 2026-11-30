@@ -11,6 +11,7 @@ Hashes are the first 12 hex digits of SHA-256.
 | `tools/phone-alerts.mjs` | `icesuite alert` | PHONE-ALERTS-STANDARD v1 §8 | `23ba53875efc` | IceFin Player and AudioCaps copies | Default backup channel from `machine.json` (Phase 2) |
 | `tools/pii-scan.mjs` | `icesuite pii` | PII-REDACTION-STANDARD v1 §10 | `4c798cb4ebd3` | IceFin Player, AudioCaps and IceBreaker copies | Verbatim |
 | `tools/repo-check.mjs` | `icesuite repo-check` | REPO-STRUCTURE-STANDARD v1 §10 | `b7831aec75ea` | AudioCaps copy at `da20513` | Verbatim |
+| `tools/asset-audit.mjs` | part of `icesuite audit` | ai-assets `tools/asset-audit/audit.mjs` v1.1 | `6cec04ac78a6` | — | Verbatim; run read-only (`--json`, never `--accept`) on the ai-assets folder |
 | `tools/postmortem.mjs` | `icesuite postmortem` | POST-MORTEM-STANDARD v1 §11 | `b7eaf7ff1620` | IceBreaker (`argosy-desktop`) copy at `493eea5` | Generalized in Phase 2 (below) |
 
 ## The two drifted copies
