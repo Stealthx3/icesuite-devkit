@@ -105,7 +105,7 @@ test('init: detects the repository; --shims replaces only known copies', () => {
   const r = run(d, ['init', '--shims', '--kind', 'app']);
   assert.equal(r.status, 1, 'a kept copy makes init exit 1'); assert.match(r.stdout, /kept scripts\/repo-check\.mjs/);
   const m = JSON.parse(fs.readFileSync(path.join(d, '.icesuite.json'), 'utf8'));
-  assert.equal(m.project.name, path.basename(d).toLowerCase()); assert.equal(m.project.repo, 'Example/My-App'); assert.equal(m.project.kind, 'app');
+  assert.equal(m.project.name, 'my-app', 'named after the repository, not the folder'); assert.equal(m.project.repo, 'Example/My-App'); assert.equal(m.project.kind, 'app');
   assert.deepEqual(m.standards, { 'VM-LAB-STANDARD': 'v1.2' }); assert.deepEqual(m.lab, { env: 'lab.env', roles: ['main'], extraEnvs: ['lab.lxc.env'] });
   assert.equal(m.devkit, VERSION);
   assert.match(fs.readFileSync(path.join(d, 'scripts/pii-scan.mjs'), 'utf8'), /icesuite-devkit shim/);
