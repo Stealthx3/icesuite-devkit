@@ -1,0 +1,179 @@
+# Commands
+
+`icesuite <command> [args]`. Every command runs on Node 22 or later with no dependencies. The repository
+root is `$ICESUITE_ROOT`, else the nearest folder upward with `.icesuite.json`, else the nearest with `.git`.
+When the running devkit is not the version the repository pins, every command except `doctor`, `init`,
+`update`, `version` and `help` prints one warning line on stderr (`ICESUITE_NO_PIN_WARNING=1` silences it).
+
+A command's flags and output format are its API: removing one is a major version.
+
+| Command | Replaces | Standard |
+| --- | --- | --- |
+| [`lab`](#lab) | `scripts/lab.sh` | VM Lab Standard v1.2 |
+| [`progress`](#progress) | `scripts/progress.mjs` | Progress Bar Standard v1 |
+| [`alert`](#alert) | `scripts/phone-alerts.mjs` | Phone Alerts Standard v1 |
+| [`pii`](#pii) | `scripts/pii-scan.mjs` | PII Redaction Standard v1 |
+| [`repo-check`](#repo-check) | `scripts/repo-check.mjs` | Repo Structure Standard v1 |
+| [`postmortem`](#postmortem) | `scripts/postmortem.mjs` | Post-Mortem Standard v1 |
+| [`audit`](#audit) | ai-assets `tools/asset-audit` | all |
+| [`init`](#init), [`update`](#update), [`doctor`](#doctor) | copying files by hand | — |
+
+## lab
+
+```bash
+icesuite lab doctor                      # host check: libvirt, KVM, network, pool, base volume, key, guest count
+icesuite lab up [role]                   # create or start lab-<project>-<role>, open it in virt-manager
+icesuite lab run [-r role] 'npm test'    # push the working tree, then run in the guest (mirrored to its console)
+icesuite lab exec [-r role] 'cmd'        # run without pushing
+icesuite lab push [role] | pull GUEST_PATH HOST_DIR [role] | put HOST_PATH GUEST_DIR [role]
+icesuite lab snap NAME [role] | revert NAME [role] | snaps [role]
+icesuite lab ip [role] | ssh [role] | view [role] | down [role] | destroy ROLE | list
+```
+
+Reads the project's `lab.env` (or the file `.icesuite.json` → `lab.env` names; `LAB_ENV=lab.lxc.env` picks
+another). Settings come, lowest first, from the script's defaults, `machine.json` → `lab`, the environment,
+then `lab.env`.
+
+- `LAB_BASE=<name>` in `lab.env` picks a base volume named in `machine.json` → `lab.bases`.
+- `machine.json` → `lab.maxGuests` makes `up` refuse a guest beyond that many running `lab-*` guests on the host.
+- `put` copies a host file or folder into the guest (from AudioCaps' copy).
+
+The script is `tools/lab.sh`, the VM Lab Standard's §10 text with the changes listed in `tools/ORIGINS.md`.
+
+## progress
+
+```bash
+icesuite progress [path/to/progress.config.json]
+```
+
+Writes the progress page (and, with `"badge"` in the config, a README badge SVG) from the plan's checkboxes.
+Without an argument it uses `.icesuite.json` → `progress.config`, else `progress.config.json` in the current
+folder. IceFin Player's generator: each phase fills its own section of the bar, the current phase pulses,
+and a phase with work done shows *In progress*.
+
+## alert
+
+```bash
+icesuite alert check | install | install-user | test | session-start | notify
+```
+
+The Phone Alerts Standard's tool. The backup channel comes from `.claude/phone-alerts.local.json`, else
+`.claude/phone-alerts.json`, else `machine.json` → `alerts.backup`. Hooks installed by `install` call
+`scripts/phone-alerts.mjs`, which the shim forwards here.
+
+## pii
+
+```bash
+icesuite pii init | scan [paths…] | scan --staged | fix [paths…] [--apply] | history [--write-rewrite-files] | install-hooks
+```
+
+The PII Redaction Standard's scanner, unchanged. The identity file stays in
+`~/.config/pii-redaction/identity.json`, never in a repository. Run `scan` (and `history` for a new
+public repository) before every push, tag and release.
+
+## repo-check
+
+```bash
+icesuite repo-check check [--all] | scaffold | progress | log <kind> "<text>" [--why "<reason>"] [--by user|claude]
+```
+
+The Repo Structure Standard's checker, unchanged. `progress` refreshes the README progress block and
+`docs/progress/progress.svg`; `log` appends to `docs/DECISIONS.md`.
+
+## postmortem
+
+```bash
+icesuite postmortem mine [--transcripts DIR]… [--since YYYY-MM-DD] [--no-transcripts]
+icesuite postmortem check [docs/postmortem/findings.json]
+icesuite postmortem report [docs/postmortem/findings.json] [--html-only]
+```
+
+The Post-Mortem Standard's tool, generalized from IceBreaker's copy: the plan is the one
+`progress.config.json` names, transcripts from every git worktree of the repository are mined, and
+Playwright is found next to devkit when the project has none (any Chromium-family browser also works;
+`PM_BROWSER` picks one).
+
+## audit
+
+```bash
+icesuite audit [--workspace DIR]… [--ai-assets DIR] [--out DIR] [--only a,b] [--expect a,b] [--latest X.Y.Z] [--no-checks]
+```
+
+Reads every repository under the workspaces (`machine.json` → `workspaces`) and writes
+`audit-<date>.md` and `audit-<date>.json` to `--out` (default `~/.local/state/icesuite/audit/`). It never
+writes inside a repository or ai-assets. Exit 1 when anything fails.
+
+| Check | Fails | Warns | Note |
+| --- | --- | --- | --- |
+| `pin` | `.icesuite.json` invalid | pin behind the latest devkit | no `.icesuite.json` yet |
+| `standard-copy` | copy differs from the master at the same version, or claims a newer one | copy is an older version; standard left at the root | — |
+| `script-copy` | copy matches no known version (local edits) | devkit's own copy or a known retired copy: move to a shim | — |
+| `lab-pool` | `LAB_POOL=default` | — | — |
+| `repo-check`, `pii` | the standard's own check fails | — | — |
+| `drift` | one tool's copies differ across repositories while claiming the same version | — | — |
+| `ai-assets` | the ai-assets folder audit finds errors | its warnings | — |
+
+A repository's `.icesuite.json` → `audit.intended` turns a listed difference into a note (with its reason),
+and `audit.skip` drops a check; record either in the decision log. `--expect` lists repositories that must
+be found.
+
+## init
+
+```bash
+icesuite init [--name N] [--title T] [--kind app|library|tool|service|site|docs] [--shims] [--force] [--dry-run]
+```
+
+Writes `.icesuite.json` from what the repository already has: its name, GitHub remote, the standards under
+`docs/standards/` with their versions, `lab.env` (and `lab.*.env`), `progress.config.json`,
+`.pii-redaction.json`. An existing file is kept unless `--force`.
+
+`--shims` replaces `scripts/lab.sh`, `progress.mjs`, `phone-alerts.mjs`, `pii-scan.mjs`, `repo-check.mjs`
+and `postmortem.mjs` with shims, but only a copy devkit recognizes (its own, or any version found in the
+suite's histories, `lib/known-copies.json`). A copy with local edits is kept and `init` exits 1: fold the
+edit into devkit first, or pass `--force`. Shims call `icesuite`, or, when it isn't installed, the pinned
+release through `npx`.
+
+## update
+
+```bash
+icesuite update [--to X.Y.Z] [--yes] [--allow-downgrade]
+```
+
+Shows the changelog between the pin and this devkit's version, then moves the pin (asks, or `--yes`).
+To move to a newer devkit, run that version's `update`:
+`npx -y --package=https://github.com/Stealthx3/icesuite-devkit/releases/download/vX.Y.Z/icesuite-devkit-X.Y.Z.tgz icesuite update`.
+
+## doctor
+
+```bash
+icesuite doctor
+```
+
+Checks Node, `.icesuite.json` (and each plug-in's own section), the files it names, the pin, installed
+plug-ins and `machine.json`. Exit 1 on a problem; CI runs it first.
+
+## Plug-ins
+
+A plug-in is an npm package listed in `.icesuite.json` → `plugins` (name → exact version) whose
+`package.json` declares:
+
+```json
+"icesuite": {
+  "commands": { "fork": "bin/fork.mjs" },
+  "sections": { "fork": "schemas/fork.schema.json" }
+}
+```
+
+`icesuite fork …` then runs `node <package>/bin/fork.mjs …` with `ICESUITE_ROOT`, `ICESUITE_DEVKIT` and
+`ICESUITE_DEVKIT_VERSION` set, and `doctor` validates the `fork` section with the plug-in's schema. A plug-in
+reads its section with `import { loadManifest, section } from 'icesuite-devkit/manifest'`. Plug-ins are found
+in `$ICESUITE_PLUGIN_PATH`, the repository's `node_modules`, next to devkit's install, and npm's global folder.
+
+## In CI
+
+```yaml
+- uses: actions/setup-node@v4
+  with: { node-version: 24 }
+- uses: Stealthx3/icesuite-devkit@v1.0.0   # installs the version .icesuite.json pins, runs icesuite doctor
+- run: icesuite pii scan
+```

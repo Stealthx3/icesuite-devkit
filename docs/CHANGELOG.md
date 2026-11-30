@@ -6,6 +6,11 @@ so removing one is a major version.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-06
+
+First release: the six standards' tools as one `icesuite` command, each a drop-in replacement for the copy it
+retires (golden-tested against every retired copy), plus `init`, `update`, `doctor`, plug-ins and the suite audit.
+
 ### Added
 - `.icesuite.json` schema (format 1): the devkit pin, project settings, adopted standards, lab, progress and
   PII config paths, plug-ins and the sections they own, audit exceptions.
@@ -32,3 +37,6 @@ so removing one is a major version.
 - `postmortem`: the plan from `progress.config.json`, transcripts from every worktree, Playwright from devkit.
 - Golden tests: every `lab.sh` command against the retired copies with stubbed libvirt tools, and
   `progress.mjs` against both retired copies, in CI and on IceFin Player's and AudioCaps' real configs.
+
+[Unreleased]: https://github.com/Stealthx3/icesuite-devkit/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/Stealthx3/icesuite-devkit/releases/tag/v1.0.0

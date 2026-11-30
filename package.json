@@ -1,6 +1,6 @@
 {
   "name": "icesuite-devkit",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "The IceSuite standards' tools as one versioned package: lab guests, progress pages, phone alerts, PII scan, repo check, post-mortems and the suite audit, behind one icesuite command.",
   "license": "MIT",
   "author": "Stealthx3",

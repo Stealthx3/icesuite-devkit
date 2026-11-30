@@ -37,7 +37,7 @@ is generated from the checkboxes below (Progress Bar Standard).
 - [ ] **3.5** Gate: over all eight repositories it reports the known drift and nothing false; a planted mismatch is caught
 
 ## Phase 4 — Release 1.0
-- [ ] **4.1** README, a guide per command, changelog
-- [ ] **4.2** The v1.0.0 tag and GitHub release with the npm package
+- [x] **4.1** README, a guide per command, changelog
+- [ ] **4.2** The v1.0.0 tag and GitHub release with the npm package (the release workflow is ready; the tag waits for the owner)
 - [ ] **4.3** IceFin Player issue and AudioCaps pull request for their pins
 - [ ] **4.4** Gate: the owner's go-ahead to publish v1.0.0
