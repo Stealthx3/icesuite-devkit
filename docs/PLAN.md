@@ -27,7 +27,7 @@ is generated from the checkboxes below (Progress Bar Standard).
 - [x] **2.4** Shims for `scripts/*.sh` and `scripts/*.mjs`
 - [x] **2.5** `icesuite postmortem` generalized from IceBreaker's copy
 - [x] **2.6** Plug-in commands (for icesuite-forkkit) and a GitHub Action that installs the pin
-- [ ] **2.7** Gate: IceFin Player and AudioCaps run every tool through devkit in their lab guests
+- [x] **2.7** Gate: IceFin Player and AudioCaps run every tool through devkit in their lab guests
 
 ## Phase 3 — Audit
 - [ ] **3.1** `icesuite audit`: each standard's own check in each repository
