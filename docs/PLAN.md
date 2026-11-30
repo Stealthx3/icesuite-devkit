@@ -14,10 +14,10 @@ is generated from the checkboxes below (Progress Bar Standard).
 - [ ] **0.7** Gate: CI green, schemas reviewed by the owner
 
 ## Phase 1 — Reconcile
-- [ ] **1.1** Import the newest copy of each tool with its origin recorded
-- [ ] **1.2** Merge the two `lab.sh` copies: AudioCaps' `put`, the VMDisks pool default and its `doctor` check
-- [ ] **1.3** Merge the two `progress.mjs` copies on IceFin Player's version; AudioCaps' config unchanged
-- [ ] **1.4** Golden tests: old copies and new commands on IceFin Player's and AudioCaps' real configs
+- [x] **1.1** Import the newest copy of each tool with its origin recorded
+- [x] **1.2** Merge the two `lab.sh` copies: AudioCaps' `put`, the VMDisks pool default and its `doctor` check
+- [x] **1.3** Merge the two `progress.mjs` copies on IceFin Player's version; AudioCaps' config unchanged
+- [x] **1.4** Golden tests: old copies and new commands on IceFin Player's and AudioCaps' real configs
 - [ ] **1.5** Gate: progress pages identical or every difference approved; `icesuite lab doctor` passes on both
 
 ## Phase 2 — Package

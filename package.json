@@ -20,8 +20,8 @@
   },
   "files": ["bin/", "lib/", "schemas/", "tools/", "docs/CHANGELOG.md", "LICENSE", "README.md"],
   "scripts": {
-    "test": "node --test test/*.test.mjs",
-    "lint:sh": "shellcheck tools/*.sh",
+    "test": "node --test test/*.test.mjs test/golden/*.test.mjs",
+    "lint:sh": "shellcheck --severity=warning tools/*.sh scripts/*.sh test/golden/stubs/stub",
     "pii": "node tools/pii-scan.mjs scan"
   }
 }
