@@ -131,7 +131,8 @@ Writes `.icesuite.json` from what the repository already has: its name, GitHub r
 and `postmortem.mjs` with shims, but only a copy devkit recognizes (its own, or any version found in the
 suite's histories, `lib/known-copies.json`). A copy with local edits is kept and `init` exits 1: fold the
 edit into devkit first, or pass `--force`. Shims call `icesuite`, or, when it isn't installed, the pinned
-release through `npx`.
+release through `npx`. A shim from an older devkit is replaced with the current one, so run
+`init --shims` again after `update`.
 
 ## update
 

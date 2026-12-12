@@ -5,10 +5,11 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { changelog, between } from '../lib/update.mjs';
 import { shimText } from '../lib/shims.mjs';
 
-const here = path.dirname(new URL(import.meta.url).pathname);
+const here = path.dirname(fileURLToPath(import.meta.url));
 const BIN = path.resolve(here, '../bin/icesuite.mjs');
 const STUBS = path.join(here, 'golden/stubs');
 const VERSION = JSON.parse(fs.readFileSync(path.join(here, '../package.json'), 'utf8')).version;
@@ -142,4 +143,24 @@ test('update: moves the pin with --yes, refuses without it when not interactive'
   assert.match(run(d, ['update']).stdout, /already on/);
   assert.equal(run(d, ['update', '--to', '0.0.1']).status, 1, 'downgrade needs a flag');
   assert.equal(run(d, ['update', '--to', '99.0.0']).status, 1);
+});
+
+test('a .mjs shim finds its repository when the path has a space or a %-escape (1.0.1)', () => {
+  const d = path.join(tmp(), 'my repo %20 x'); fs.mkdirSync(path.join(d, 'scripts'), { recursive: true });
+  fs.writeFileSync(path.join(d, '.icesuite.json'), JSON.stringify({ schemaVersion: 1, devkit: VERSION, project: { name: 'demo' } }));
+  const binDir = tmp(); const fake = path.join(binDir, 'icesuite');
+  fs.writeFileSync(fake, '#!/bin/sh\nprintf "%s|%s" "$ICESUITE_ROOT" "$*"\n'); fs.chmodSync(fake, 0o755);
+  fs.writeFileSync(path.join(d, 'scripts/pii-scan.mjs'), shimText('scripts/pii-scan.mjs', 'pii'));
+  const env = { PATH: `${binDir}:${path.dirname(process.execPath)}:/usr/bin:/bin` };
+  const r = spawnSync(process.execPath, [path.join(d, 'scripts/pii-scan.mjs'), 'scan'], { cwd: d, env, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr); assert.equal(r.stdout, `${d}|pii scan`);
+});
+
+test('init --shims replaces a shim written by an older devkit and skips a current one (1.0.1)', () => {
+  const d = repo(); fs.mkdirSync(path.join(d, 'scripts'));
+  const older = shimText('scripts/pii-scan.mjs', 'pii').replace(/fileURLToPath\(import\.meta\.url\)/, 'new URL(import.meta.url).pathname');
+  fs.writeFileSync(path.join(d, 'scripts/pii-scan.mjs'), older);
+  assert.match(run(d, ['init', '--shims']).stdout, /replaced scripts\/pii-scan\.mjs with a shim for icesuite pii \(a shim from an older devkit\)/);
+  assert.equal(fs.readFileSync(path.join(d, 'scripts/pii-scan.mjs'), 'utf8'), shimText('scripts/pii-scan.mjs', 'pii'));
+  assert.match(run(d, ['init', '--shims']).stdout, /skipped scripts\/pii-scan\.mjs: already the current shim/);
 });
