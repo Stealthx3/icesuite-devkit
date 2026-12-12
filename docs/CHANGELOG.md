@@ -6,9 +6,18 @@ so removing one is a major version.
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-11
+
 ### Changed
 - `icesuite lab` follows the VM Lab Standard v1.3: the master versions the 21 Nov per-machine pool changes
   `tools/lab.sh` already had, so only the version in its header changes.
+
+### Fixed
+- Shims and devkit's own module paths now use `fileURLToPath`, so a repository whose path has a space or a
+  `%`-escape is found correctly (the `.mjs` shims gave a percent-encoded `ICESUITE_ROOT` before).
+- `icesuite init --shims` replaces a shim written by an older devkit with this version's, instead of
+  skipping it as already done. Run it after `icesuite update` to pick up fixed shims.
+- The real-config golden job compares against a repository's last own copy once it is on devkit.
 
 ## [1.0.0] - 2026-11-30
 
