@@ -1,6 +1,6 @@
 # Lab
 
-icesuite-devkit builds and tests in libvirt lab guests (VM Lab Standard v1.2) through devkit's own `tools/lab.sh` (from Phase 1), watchable in Virtual Machine
+icesuite-devkit builds and tests in libvirt lab guests (VM Lab Standard v1.3) through devkit's own `tools/lab.sh` (from Phase 1), watchable in Virtual Machine
 Manager. CI runs the same tests on GitHub's runners.
 
 ## Host (from lab.sh doctor)
