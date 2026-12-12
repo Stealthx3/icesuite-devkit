@@ -6,6 +6,10 @@ so removing one is a major version.
 
 ## [Unreleased]
 
+### Changed
+- `icesuite lab` follows the VM Lab Standard v1.3: the master versions the 21 Nov per-machine pool changes
+  `tools/lab.sh` already had, so only the version in its header changes.
+
 ## [1.0.0] - 2026-11-30
 
 First release: the six standards' tools as one `icesuite` command, each a drop-in replacement for the copy it

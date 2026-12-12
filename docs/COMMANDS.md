@@ -9,7 +9,7 @@ A command's flags and output format are its API: removing one is a major version
 
 | Command | Replaces | Standard |
 | --- | --- | --- |
-| [`lab`](#lab) | `scripts/lab.sh` | VM Lab Standard v1.2 |
+| [`lab`](#lab) | `scripts/lab.sh` | VM Lab Standard v1.3 |
 | [`progress`](#progress) | `scripts/progress.mjs` | Progress Bar Standard v1 |
 | [`alert`](#alert) | `scripts/phone-alerts.mjs` | Phone Alerts Standard v1 |
 | [`pii`](#pii) | `scripts/pii-scan.mjs` | PII Redaction Standard v1 |
