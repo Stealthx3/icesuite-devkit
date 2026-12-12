@@ -11,3 +11,5 @@ add entries with `icesuite repo-check log <kind> "<text>" --why "<reason>"` (or 
 - **2026-11-28** · decision · Machine-specific lab settings (storage pool, base images) move to a per-machine file, `~/.config/icesuite/machine.json`; the VM Lab Standard change goes as a draft
 - **2026-11-29** · note · Budgets suspended until the 9 December reset: work at full pace
 - **2026-11-29** · action · Repository created as `Stealthx3/icesuite-devkit` at Phase 0, per the session brief (veto open until sitting 1)
+- **2026-12-12** · approval · Tag and release v1.0.1 (shims resolve paths with fileURLToPath; init refreshes old shims)
+- **2026-12-12** · decision · ai-assets drafts: the VM Lab per-machine settings draft goes first, prepared as a note for the owner's yes before anything enters ai-assets — _why:_ owner's answer on 12 Dec to the sitting-queue question
