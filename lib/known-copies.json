@@ -1,11 +1,12 @@
 {
-  "description": "SHA-256 of every copy of each tool found in the IceSuite repositories' histories (29 Nov 2026). icesuite init --shims replaces only copies listed here (or identical to devkit's own); icesuite audit uses them to tell a known retired copy from a local edit.",
+  "description": "SHA-256 of every copy of each tool found in the IceSuite repositories' histories (29 Nov 2026), plus later standard masters (VM Lab v1.4 §10, 12 Dec). icesuite init --shims replaces only copies listed here (or identical to devkit's own); icesuite audit uses them to tell a known retired copy from a local edit.",
   "tools": {
     "lab.sh": [
       "07e23713df48b659d07c465ac7f23f4fd3035039d44d6f4b91f1e07ce19b481d",
       "090ad0d1fabc27ebb656fbc8998d4c0c3a520b366b19dedc0337978995679553",
       "1f52e43ba1ce2813c3968cbc9ddac64543f539a1fb57cb7f8039cd4cc0fce31a",
-      "e76f190975845bfec88edb8668874c7d62e33926be5456c80d62fcd63e0ea63a"
+      "e76f190975845bfec88edb8668874c7d62e33926be5456c80d62fcd63e0ea63a",
+      "340626233cc943baf98958b090a87145a5c92125390e67f65cf3f06573a26700"
     ],
     "progress.mjs": [
       "5477bab5757c1855cf7ef3bc20f70bc310c052eaf902f8524710f985bea6e46d",

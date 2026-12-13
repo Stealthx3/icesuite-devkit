@@ -41,3 +41,6 @@ is generated from the checkboxes below (Progress Bar Standard).
 - [x] **4.2** The v1.0.0 tag and GitHub release with the npm package (released 30 Nov)
 - [x] **4.3** IceFin Player issue and AudioCaps pull request for their pins
 - [x] **4.4** Gate: the owner's go-ahead to publish v1.0.0
+
+## Phase 5 — Maintenance (next devkit release)
+- [ ] **5.1** `tools/progress.mjs` and `tools/repo-check.mjs` follow the Progress Bar and Repo Structure v1.1 phase parser (a phase ends at the next heading of the same or a higher level), with the golden tests updated; no repository's counts change today
