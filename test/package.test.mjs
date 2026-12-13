@@ -178,3 +178,9 @@ test('init --shims replaces a shim written by an older devkit and skips a curren
   assert.equal(fs.readFileSync(path.join(d, 'scripts/pii-scan.mjs'), 'utf8'), shimText('scripts/pii-scan.mjs', 'pii'));
   assert.match(run(d, ['init', '--shims']).stdout, /skipped scripts\/pii-scan\.mjs: already the current shim/);
 });
+
+test('the VM Lab v1.4 §10 lab.sh is a known copy: init --shims replaces it', () => {
+  const d = repo(); fs.mkdirSync(path.join(d, 'scripts'));
+  fs.copyFileSync(path.join(here, 'golden/old/lab.master-v1.4.sh'), path.join(d, 'scripts/lab.sh'));
+  assert.match(run(d, ['init', '--shims']).stdout, /replaced scripts\/lab\.sh with a shim for icesuite lab \(a known copy\)/);
+});
