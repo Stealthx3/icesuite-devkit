@@ -71,7 +71,7 @@ Lives at `$ICESUITE_MACHINE`, else `$XDG_CONFIG_HOME/icesuite/machine.json`, els
 | `lab.bases` | lab | Named base volumes, so a `lab.env` can say `LAB_BASE=debian13` instead of a file name. |
 | `alerts.backup` | alert | The phone-alert backup channel when a project has none in `.claude/phone-alerts.local.json`. |
 
-**Precedence for the lab** (lowest first): `lab.sh`'s built-in defaults, `machine.json`, the environment
-you run it in, then the project's `lab.env`. That is today's order with `machine.json` slotted under the
+**Precedence for the lab** (lowest first): `lab.sh`'s built-in defaults, the VM Lab Standard v1.4 machine file
+`~/.config/vm-lab/machine.env`, `machine.json`, the environment you run it in, then the project's `lab.env`. That is today's order with `machine.json` slotted under the
 environment, so every existing `lab.env` behaves exactly as before; a `lab.env` that drops `LAB_POOL` and
 `LAB_BASE_VOL` takes them from the machine.

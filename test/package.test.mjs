@@ -38,6 +38,20 @@ test('lab: machine.json supplies the pool and base; lab.env still wins', () => {
   assert.match(r.stdout, /pool pool-from-lab-env running/);
 });
 
+test('lab: ~/.config/vm-lab/machine.env (VM Lab v1.4) supplies values; machine.json and lab.env win over it', () => {
+  const menv = (d, text) => { fs.mkdirSync(path.join(d, '.config/vm-lab'), { recursive: true }); fs.writeFileSync(path.join(d, '.config/vm-lab/machine.env'), text); };
+  let d = repo(); menv(d, 'LAB_POOL=pool-from-machine-env\nLAB_BASES="deb=deb-env.qcow2:debian13"\n');
+  fs.appendFileSync(path.join(d, 'lab.env'), 'LAB_BASE=deb\n');
+  let r = run(d, ['lab', 'doctor']);
+  assert.match(r.stdout, /pool pool-from-machine-env running/); assert.match(r.stdout, /base volume deb-env\.qcow2/);
+  d = repo({ machine: { lab: { pool: 'pool-from-machine-json' } } }); menv(d, 'LAB_POOL=pool-from-machine-env\n');
+  r = run(d, ['lab', 'doctor']);
+  assert.match(r.stdout, /pool pool-from-machine-json running/);
+  d = repo({ labEnv: 'LAB_POOL=pool-from-lab-env\n' }); menv(d, 'LAB_POOL=pool-from-machine-env\n');
+  r = run(d, ['lab', 'doctor']);
+  assert.match(r.stdout, /pool pool-from-lab-env running/);
+});
+
 test('lab: LAB_BASE picks a named base from machine.json; an unknown name stops', () => {
   const machine = { lab: { bases: { deb: { vol: 'deb13.qcow2', osVariant: 'debian13' } } } };
   let r = run(repo({ labEnv: 'LAB_BASE=deb\n', machine }), ['lab', 'doctor']);
