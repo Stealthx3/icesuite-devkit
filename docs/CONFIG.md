@@ -67,7 +67,7 @@ Lives at `$ICESUITE_MACHINE`, else `$XDG_CONFIG_HOME/icesuite/machine.json`, els
 | `workspaces` | audit | Folders whose children with a `.git` are the repositories. `~` is expanded. |
 | `aiAssets` | audit | Folder of the ai-assets standards masters. |
 | `lab.uri`, `net`, `pool`, `baseVol`, `osVariant`, `sshKey`, `hostReserveMb` | lab | Defaults for `LAB_URI`, `LAB_NET`, `LAB_POOL`, `LAB_BASE_VOL`, `LAB_OS_VARIANT`, `LAB_SSH_KEY`, `LAB_HOST_RESERVE_MB`. |
-| `lab.maxGuests` | lab | `LAB_MAX_GUESTS`: lab guests allowed to run at once on this host, across all projects; `up` refuses beyond it. |
+| `lab.maxGuests` | lab | `LAB_MAX_GUESTS`: lab guests allowed to run at once on this host, across all projects; `up` refuses beyond it. A devkit feature; the VM Lab Standard has no guest cap. |
 | `lab.bases` | lab | Named base volumes, so a `lab.env` can say `LAB_BASE=debian13` instead of a file name. |
 | `alerts.backup` | alert | The phone-alert backup channel when a project has none in `.claude/phone-alerts.local.json`. |
 
