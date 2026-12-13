@@ -5,8 +5,8 @@
   "project": { "name": "icesuite-devkit", "title": "icesuite-devkit", "repo": "Stealthx3/icesuite-devkit", "kind": "tool" },
   "standards": {
     "PII-REDACTION-STANDARD": "v1",
-    "PROGRESS-BAR-STANDARD": "v1",
-    "REPO-STRUCTURE-STANDARD": "v1",
+    "PROGRESS-BAR-STANDARD": "v1.1",
+    "REPO-STRUCTURE-STANDARD": "v1.1",
     "TOKEN-USAGE-OPTIMIZATION-STANDARD": "v1.3",
     "VM-LAB-STANDARD": "v1.4"
   },
