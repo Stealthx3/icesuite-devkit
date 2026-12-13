@@ -13,3 +13,5 @@ add entries with `icesuite repo-check log <kind> "<text>" --why "<reason>"` (or 
 - **2026-11-29** · action · Repository created as `Stealthx3/icesuite-devkit` at Phase 0, per the session brief (veto open until sitting 1)
 - **2026-12-12** · approval · Tag and release v1.0.1 (shims resolve paths with fileURLToPath; init refreshes old shims)
 - **2026-12-12** · decision · ai-assets drafts: the VM Lab per-machine settings draft goes first, prepared as a note for the owner's yes before anything enters ai-assets — _why:_ owner's answer on 12 Dec to the sitting-queue question
+- **2026-12-12** · decision · VM Lab v1.4 draft: the per-machine file is ~/.config/vm-lab/machine.env, in bash format — _why:_ owner's answer on 12 Dec; the stand-alone lab.sh can source it with no dependency
+- **2026-12-12** · decision · LAB_MAX_GUESTS (machine.json → lab.maxGuests) stays a devkit-only feature, not part of the VM Lab Standard — _why:_ owner's answer on 12 Dec
