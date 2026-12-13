@@ -9,7 +9,7 @@ A command's flags and output format are its API: removing one is a major version
 
 | Command | Replaces | Standard |
 | --- | --- | --- |
-| [`lab`](#lab) | `scripts/lab.sh` | VM Lab Standard v1.3 |
+| [`lab`](#lab) | `scripts/lab.sh` | VM Lab Standard v1.4 |
 | [`progress`](#progress) | `scripts/progress.mjs` | Progress Bar Standard v1 |
 | [`alert`](#alert) | `scripts/phone-alerts.mjs` | Phone Alerts Standard v1 |
 | [`pii`](#pii) | `scripts/pii-scan.mjs` | PII Redaction Standard v1 |
@@ -31,8 +31,9 @@ icesuite lab ip [role] | ssh [role] | view [role] | down [role] | destroy ROLE |
 ```
 
 Reads the project's `lab.env` (or the file `.icesuite.json` → `lab.env` names; `LAB_ENV=lab.lxc.env` picks
-another). Settings come, lowest first, from the script's defaults, `machine.json` → `lab`, the environment,
-then `lab.env`.
+another). Settings come, lowest first, from the script's defaults, `~/.config/vm-lab/machine.env` (the VM Lab
+Standard v1.4 machine file), `machine.json` → `lab`, the environment, then `lab.env`. When both machine files
+exist, `machine.json` wins.
 
 - `LAB_BASE=<name>` in `lab.env` picks a base volume named in `machine.json` → `lab.bases`.
 - `machine.json` → `lab.maxGuests` makes `up` refuse a guest beyond that many running `lab-*` guests on the host.

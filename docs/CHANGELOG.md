@@ -6,6 +6,13 @@ so removing one is a major version.
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-12
+
+### Changed
+- `icesuite lab` follows the VM Lab Standard v1.4: `tools/lab.sh` also reads this machine's values from
+  `~/.config/vm-lab/machine.env` (or `LAB_MACHINE_ENV`), below `machine.json`, the environment and `lab.env`.
+  Without that file nothing changes.
+
 ## [1.0.1] - 2026-12-11
 
 ### Changed
