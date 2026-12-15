@@ -67,7 +67,7 @@ test('script copies: devkit copy and retired copies warn, an unknown edit fails,
   W.mk('c', { scripts: { 'scripts/lab.sh': '#!/usr/bin/env bash\n# icesuite-devkit shim: moved\n' } });
   const r = audit(W);
   assert.ok(findings(r.rep, 'a').some((f) => f.path === 'scripts/pii-scan.mjs' && f.level === 'warn' && /identical to devkit/.test(f.msg)));
-  assert.ok(findings(r.rep, 'a').some((f) => f.path === 'scripts/progress.mjs' && f.level === 'warn' && /identical to devkit/.test(f.msg)));
+  assert.ok(findings(r.rep, 'a').some((f) => f.path === 'scripts/progress.mjs' && f.level === 'warn' && /a known retired copy/.test(f.msg)));
   assert.ok(findings(r.rep, 'b').some((f) => f.path === 'scripts/repo-check.mjs' && f.level === 'fail'));
   assert.ok(findings(r.rep, 'c').some((f) => f.path === 'scripts/lab.sh' && f.level === 'ok'));
   assert.ok(r.rep.drift.some((d) => d.tool === 'progress.mjs' && /2 different copies all claiming v1/.test(d.msg)));
