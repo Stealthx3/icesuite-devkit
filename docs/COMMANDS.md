@@ -114,10 +114,12 @@ writes inside a repository or ai-assets. Exit 1 when anything fails.
 | `lab-pool` | `LAB_POOL=default` | — | — |
 | `repo-check`, `pii` | the standard's own check fails | — | — |
 | `drift` | one tool's copies differ across repositories while claiming the same version | — | — |
+| `devkit-tool` | a master's script changed with no version bump, or the master is older than the version devkit follows | a newer master version changed the script: update devkit's tool | no such master in ai-assets |
 | `ai-assets` | the ai-assets folder audit finds errors | its warnings | — |
 
 A repository's `.icesuite.json` → `audit.intended` turns a listed difference into a note (with its reason),
-and `audit.skip` drops a check; record either in the decision log. `--expect` lists repositories that must
+and `audit.skip` drops a check; record either in the decision log. `devkit-tool` isn't about a repository: it compares
+the running devkit's own `tools/` with the masters, using the versions recorded in `lib/tool-masters.json`. `--expect` lists repositories that must
 be found.
 
 ## init

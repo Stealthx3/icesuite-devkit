@@ -102,3 +102,34 @@ test('the ai-assets folder audit is folded in', () => {
   const r = audit(W);
   assert.ok(r.rep.assetAudit); assert.deepEqual(Object.keys(r.rep.assetAudit.files), ['DEMO-STANDARD.md']);
 });
+
+test("devkit's own tools: in line, behind a newer master, changed without a bump, newer than the master, no master", async () => {
+  const { auditTools, TOOL_MASTERS } = await import('../lib/tool-masters.mjs'); const { sha256 } = await import('../lib/shims.mjs');
+  const script = '#!/usr/bin/env node\n// demo\n', edited = script + '// changed\n';
+  const md = (v, body) => `# Demo Standard (${v})\n\n\`\`\`bash\nnode demo.mjs\n\`\`\`\n\n\`\`\`js\n${body}\`\`\`\n`;
+  const check = (text, rec = {}) => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'icesuite-masters-')); if (text !== null) fs.writeFileSync(path.join(d, 'DEMO-STANDARD.md'), text);
+    return auditTools(d, { 'demo.mjs': { standard: 'DEMO-STANDARD', version: 'v1.1', sha256: sha256(script), ...rec } })[0];
+  };
+  assert.equal(check(md('v1.1', script)).level, 'ok');
+  assert.equal(check(md('v1.2', script)).level, 'ok', 'a new version with the same script needs no tool change');
+  let f = check(md('v1.2', edited)); assert.equal(f.level, 'warn'); assert.match(f.msg, /follows DEMO-STANDARD v1\.1, the master is v1\.2/);
+  f = check(md('v1.1', edited)); assert.equal(f.level, 'fail'); assert.match(f.msg, /changed while both say v1\.1/);
+  f = check(md('v1', edited)); assert.equal(f.level, 'fail'); assert.match(f.msg, /newer than the master v1$/);
+  assert.equal(check('# Demo Standard (v1.1)\n').level, 'warn'); assert.equal(check(null).level, 'note');
+  // The records themselves: every tool has one, its header names the recorded version, and a verbatim tool is that script.
+  assert.deepEqual(Object.keys(TOOL_MASTERS).sort(), fs.readdirSync(TOOLS).filter((x) => /\.(mjs|sh)$/.test(x)).sort());
+  for (const [tool, rec] of Object.entries(TOOL_MASTERS)) {
+    const text = fs.readFileSync(path.join(TOOLS, tool), 'utf8');
+    if (rec.version) assert.match(text.split('\n')[1], new RegExp(`standard ${rec.version.replace('.', '\\.')}(?![.\\d]*\\d)`, 'i'), tool);
+    if (rec.verbatim) assert.equal(sha256(text), rec.sha256, `${tool} is recorded as verbatim`);
+  }
+});
+
+test('the report lists a devkit tool that fell behind its master', () => {
+  const W = workspace(); W.mk('clean');
+  fs.writeFileSync(path.join(W.assets, 'POST-MORTEM-STANDARD.md'), '# Post-Mortem Standard (v9)\n\n```js\n#!/usr/bin/env node\n// new\n```\n');
+  const r = audit(W);
+  assert.ok(r.rep.devkitTools.some((f) => f.path === 'tools/postmortem.mjs' && f.level === 'warn' && /the master is v9/.test(f.msg)));
+  assert.match(r.stdout, /warn: tools\/postmortem\.mjs/); assert.match(r.md, /## devkit's tools[\s\S]*tools\/postmortem\.mjs/);
+});
