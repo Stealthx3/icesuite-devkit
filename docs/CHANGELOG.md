@@ -6,6 +6,10 @@ so removing one is a major version.
 
 ## [Unreleased]
 
+### Added
+- `icesuite audit` checks devkit's own tools against the scripts in the ai-assets masters (`devkit-tool`): it warns
+  when a newer standard changed its script, and fails when a script changed without a version bump.
+
 ## [1.0.3] - 2026-12-15
 
 ### Changed

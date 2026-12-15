@@ -1,0 +1,46 @@
+{
+  "description": "The ai-assets master script each tool in tools/ was last brought in line with. verbatim: devkit's copy is byte-identical; otherwise tools/ORIGINS.md lists its changes.",
+  "tools": {
+    "lab.sh": {
+      "standard": "VM-LAB-STANDARD",
+      "version": "v1.4",
+      "sha256": "340626233cc943baf98958b090a87145a5c92125390e67f65cf3f06573a26700",
+      "verbatim": false
+    },
+    "progress.mjs": {
+      "standard": "PROGRESS-BAR-STANDARD",
+      "version": "v1.1",
+      "sha256": "de381d9bec4abe116f2964ea511b548d425f854125992062bb6b44a79fbe96e0",
+      "verbatim": false
+    },
+    "phone-alerts.mjs": {
+      "standard": "PHONE-ALERTS-STANDARD",
+      "version": "v1",
+      "sha256": "23ba53875efcfaf4baa026ad91e5cb1efe83619989f832fbd1faef14f679c6f3",
+      "verbatim": false
+    },
+    "pii-scan.mjs": {
+      "standard": "PII-REDACTION-STANDARD",
+      "version": "v1",
+      "sha256": "4c798cb4ebd35fb1e0ae792bfa492499f21bab76ec7510a672aae02dcb7fab9b",
+      "verbatim": true
+    },
+    "repo-check.mjs": {
+      "standard": "REPO-STRUCTURE-STANDARD",
+      "version": "v1.1",
+      "sha256": "0e02f435060b1df13db32c23d414b6e629c305ca4c54b76c4ca2edfc609802ab",
+      "verbatim": true
+    },
+    "postmortem.mjs": {
+      "standard": "POST-MORTEM-STANDARD",
+      "version": "v1.1",
+      "sha256": "1c7190ba945aee4a81998862fa7a399b9a7fe8d1b156d927e553dff2238f96fa",
+      "verbatim": false
+    },
+    "asset-audit.mjs": {
+      "file": "tools/asset-audit/audit.mjs",
+      "sha256": "6cec04ac78a630c222b18123f9d13b21a6e67d6422cb9f63dfb26b13411c206e",
+      "verbatim": true
+    }
+  }
+}
