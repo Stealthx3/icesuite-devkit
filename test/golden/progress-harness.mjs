@@ -8,6 +8,9 @@ const here = path.dirname(new URL(import.meta.url).pathname);
 export const NEW = path.resolve(here, '../../tools/progress.mjs');
 export const OLD_ICEFIN = path.join(here, 'old/progress.icefin.mjs');
 export const OLD_AUDIOCAPS = path.join(here, 'old/progress.audiocaps.mjs');
+export const MASTER_V11 = path.join(here, 'old/progress.master-v1.1.mjs');
+/** The page names the standard's version in one CSS comment; the retired v1 copies say v1. Compare without it. */
+export const unlabel = (html) => (html == null ? html : html.replace(/\(PROGRESS-BAR-STANDARD v[\d.]+\)/, '(PROGRESS-BAR-STANDARD)'));
 const FREEZE = path.join(here, 'freeze-date.mjs');
 
 /** Returns { status, stdout, stderr, html, badge } with the scratch path replaced by <dir>. */

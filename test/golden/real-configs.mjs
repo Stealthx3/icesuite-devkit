@@ -2,6 +2,7 @@
 // Gate check (P1): run each project's own progress.mjs and devkit's on that project's real plan and config,
 // read from git (default ref origin/main), with a frozen clock, and report whether the pages match.
 //   node test/golden/real-configs.mjs [--ref <ref>] [--out <dir>] <repo-dir>...
+// The standard's version in the page's one comment is ignored.
 // Writes old.html / new.html (and badges) per repository into --out for a side-by-side look.
 // A repository already on devkit has a shim at scripts/progress.mjs; its old copy is then the last one in its
 // history before the shim, so the comparison stays old copy against devkit as the plan keeps changing.
@@ -9,7 +10,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { render, NEW, OLD_ICEFIN } from './progress-harness.mjs';
+import { render, unlabel, NEW, OLD_ICEFIN } from './progress-harness.mjs';
 import { MARKER } from '../../lib/shims.mjs';
 
 const args = process.argv.slice(2);
@@ -42,13 +43,13 @@ for (const repo of args) {
   fs.writeFileSync(path.join(dir, 'old.html'), o.html || ''); fs.writeFileSync(path.join(dir, 'new.html'), n.html || '');
   if (o.badge) fs.writeFileSync(path.join(dir, 'old-badge.svg'), o.badge);
   if (n.badge) fs.writeFileSync(path.join(dir, 'new-badge.svg'), n.badge);
-  const same = o.html === n.html && o.badge === n.badge;
+  const same = unlabel(o.html) === unlabel(n.html) && o.badge === n.badge;
   console.log(`${name} @ ${ref}${at ? ` (on devkit; old copy from ${at})` : ''}: ${same ? 'IDENTICAL' : `DIFFERENT (${lineDiff(o.html, n.html)} page line(s)${o.badge !== n.badge ? ', badge' : ''})`}`);
   console.log(`  old: ${o.stdout.trim().replace(/ → .*/, '')}`);
   console.log(`  new: ${n.stdout.trim().replace(/ → .*/, '')}`);
   if (!same) {
     const i = render(OLD_ICEFIN, cfg, plan);
-    console.log(`  new vs IceFin Player's generator on this config: ${i.html === n.html && i.badge === n.badge ? 'identical (the difference is the IceFin style, approved at the gate)' : 'DIFFERENT'}`);
+    console.log(`  new vs IceFin Player's generator on this config: ${unlabel(i.html) === unlabel(n.html) && i.badge === n.badge ? 'identical (the difference is the IceFin style, approved at the gate)' : 'DIFFERENT'}`);
     if (o.stdout !== n.stdout) { console.log('  console summary differs: numbers changed'); bad++; }
   }
 }

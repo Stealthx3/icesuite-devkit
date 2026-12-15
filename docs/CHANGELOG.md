@@ -6,6 +6,18 @@ so removing one is a major version.
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-15
+
+### Changed
+- `icesuite progress` and `icesuite repo-check` follow the Progress Bar and Repo Structure Standards v1.1: a phase
+  ends at the next heading of the same or a higher level. A checkbox under a later heading, such as
+  `## Open questions`, no longer counts toward the last phase. Plans with every checkbox inside a phase keep their
+  numbers. The generated page's comment names v1.1.
+
+### Fixed
+- `icesuite audit` and `icesuite init --shims` recognize the VM Lab v1.4 `lab.sh` and the v1.1 reference copies of
+  `progress.mjs` and `repo-check.mjs` as known copies, not local edits.
+
 ## [1.0.2] - 2026-12-12
 
 ### Changed

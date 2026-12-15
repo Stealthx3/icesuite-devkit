@@ -184,3 +184,20 @@ test('the VM Lab v1.4 §10 lab.sh is a known copy: init --shims replaces it', ()
   fs.copyFileSync(path.join(here, 'golden/old/lab.master-v1.4.sh'), path.join(d, 'scripts/lab.sh'));
   assert.match(run(d, ['init', '--shims']).stdout, /replaced scripts\/lab\.sh with a shim for icesuite lab \(a known copy\)/);
 });
+
+test('repo-check progress counts phases the v1.1 way, like icesuite progress', async () => {
+  const { V11_PLAN } = await import('./fixtures/progress/plans.mjs');
+  const d = repo(); fs.mkdirSync(path.join(d, 'docs')); fs.writeFileSync(path.join(d, 'docs/PLAN.md'), V11_PLAN);
+  fs.writeFileSync(path.join(d, 'README.md'), '# Demo\n\n<!-- progress:start -->\n<!-- progress:end -->\n');
+  fs.writeFileSync(path.join(d, 'progress.config.json'), JSON.stringify({ plan: 'docs/PLAN.md', out: 'docs/progress/index.html' }));
+  const r = run(d, ['repo-check', 'progress']);
+  assert.equal(r.status, 0, r.stderr); assert.match(r.stdout, /50% \(2\/4\)/);
+});
+
+test('the v1.1 reference progress.mjs and devkit\'s repo-check.mjs are known copies', () => {
+  const d = repo(); fs.mkdirSync(path.join(d, 'scripts'));
+  fs.copyFileSync(path.join(here, 'golden/old/progress.master-v1.1.mjs'), path.join(d, 'scripts/progress.mjs'));
+  fs.copyFileSync(path.join(here, '../tools/repo-check.mjs'), path.join(d, 'scripts/repo-check.mjs'));
+  const out = run(d, ['init', '--shims']).stdout;
+  assert.match(out, /replaced scripts\/progress\.mjs .*\(a known copy\)/); assert.match(out, /replaced scripts\/repo-check\.mjs .*\(same as devkit\)/);
+});

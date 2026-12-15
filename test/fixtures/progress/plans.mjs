@@ -47,6 +47,31 @@ Not a task line
 `,
 };
 
+// Checkboxes outside any phase: 2/4 under v1.1, 2/7 under v1.
+export const V11_PLAN = `# Plan
+
+- [ ] Not a task: before any phase
+
+## Phase 1 — Build
+- [x] **1.1** One
+
+### Details
+- [x] **1.2** Under a deeper heading, still Phase 1
+- [ ] **1.3** Three
+
+## Open questions
+- [ ] Not a task: a question
+
+### Phase 2 — Ship
+- [ ] **2.1** Four
+
+### Notes
+- [ ] Not a task: same level as Phase 2
+
+# Appendix
+- [ ] Not a task: a higher level
+`;
+
 export const CONFIGS = {
   plain: { pageTitle: 'Demo Progress', eyebrow: 'demo · test', heading: 'Demo progress', timezone: 'America/Los_Angeles' },
   themed: {
