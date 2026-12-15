@@ -201,3 +201,18 @@ test('the v1.1 reference progress.mjs and devkit\'s repo-check.mjs are known cop
   const out = run(d, ['init', '--shims']).stdout;
   assert.match(out, /replaced scripts\/progress\.mjs .*\(a known copy\)/); assert.match(out, /replaced scripts\/repo-check\.mjs .*\(same as devkit\)/);
 });
+
+test('postmortem counts phases the v1.1 way, like the reference script; that script is a known copy', async () => {
+  const { V11_PLAN } = await import('./fixtures/progress/plans.mjs');
+  const reference = path.join(here, 'golden/old/postmortem.master-v1.1.mjs');
+  const mine = (script) => {
+    const d = repo(); fs.mkdirSync(path.join(d, 'docs')); fs.writeFileSync(path.join(d, 'docs/PLAN.md'), V11_PLAN + '\n## Phase 3 — No tasks yet\n');
+    const r = script ? spawnSync(process.execPath, [script, 'mine', '--no-transcripts'], { cwd: d, env: { PATH: process.env.PATH, HOME: d }, encoding: 'utf8' }) : run(d, ['postmortem', 'mine', '--no-transcripts']);
+    assert.equal(r.status, 0, r.stderr);
+    return JSON.parse(fs.readFileSync(path.join(d, 'docs/postmortem/metrics.json'), 'utf8')).plan;
+  };
+  const plan = mine(null);
+  assert.deepEqual(plan, { file: 'docs/PLAN.md', phases: 2, total: 4, done: 2, open: 2 }); assert.deepEqual(plan, mine(reference));
+  const d = repo(); fs.mkdirSync(path.join(d, 'scripts')); fs.copyFileSync(reference, path.join(d, 'scripts/postmortem.mjs'));
+  assert.match(run(d, ['init', '--shims']).stdout, /replaced scripts\/postmortem\.mjs .*\(a known copy\)/);
+});

@@ -1,15 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="820" height="76" viewBox="0 0 820 76" role="img" aria-label="Road to devkit 1.0: 100% (29 of 29 tasks)">
-<title>Road to devkit 1.0: 100%</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="76" viewBox="0 0 820 76" role="img" aria-label="Road to devkit 1.0: 96% (29 of 30 tasks)">
+<title>Road to devkit 1.0: 96%</title>
 <style>
   .bg{fill:#fcfdfe;stroke:#d3dde4} .fg{fill:#1d1a18} .mu{fill:#6d655e} .track{fill:#d6e7ef} .done{fill:#0A6F99} .full{fill:#2f6b3a} .tick{fill:#fcfdfe;opacity:.9}
   @media (prefers-color-scheme: dark){ .bg{fill:#06303f;stroke:#0d4a60} .fg{fill:#f1ebe2} .mu{fill:#a99f94} .track{fill:#0b3e50} .done{fill:#2DD7FF} .full{fill:#6fbf7c} .tick{fill:#06303f} }
   text{font-family:-apple-system,"Segoe UI",system-ui,"Noto Sans","DejaVu Sans",sans-serif}
 </style>
 <rect class="bg" x="0.5" y="0.5" width="819" height="75" rx="10"/>
-<text class="fg" x="16" y="27" font-size="15" font-weight="700">Road to devkit 1.0 <tspan class="mu" font-weight="400">· All phases complete</tspan></text>
-<text class="fg" x="804" y="27" font-size="15" font-weight="700" text-anchor="end">100% <tspan class="mu" font-weight="400">· 29/29 tasks</tspan></text>
+<text class="fg" x="16" y="27" font-size="15" font-weight="700">Road to devkit 1.0 <tspan class="mu" font-weight="400">· Phase 5 of 6: Maintenance</tspan></text>
+<text class="fg" x="804" y="27" font-size="15" font-weight="700" text-anchor="end">96% <tspan class="mu" font-weight="400">· 29/30 tasks</tspan></text>
 <rect class="track" x="16" y="40" width="788" height="14" rx="7"/>
 <clipPath id="c"><rect x="16" y="40" width="788" height="14" rx="7"/></clipPath>
-<g clip-path="url(#c)"><rect class="full" x="16" y="40" width="190.21" height="14"/><rect class="full" x="206.21" y="40" width="135.86" height="14"/><rect class="full" x="342.07" y="40" width="190.21" height="14"/><rect class="full" x="532.28" y="40" width="135.86" height="14"/><rect class="full" x="668.14" y="40" width="108.69" height="14"/><rect class="full" x="776.83" y="40" width="27.17" height="14"/><rect class="tick" x="205.46" y="40" width="1.5" height="14"/><rect class="tick" x="341.32" y="40" width="1.5" height="14"/><rect class="tick" x="531.53" y="40" width="1.5" height="14"/><rect class="tick" x="667.39" y="40" width="1.5" height="14"/><rect class="tick" x="776.08" y="40" width="1.5" height="14"/></g>
-<text class="mu" x="16" y="70" font-size="11">Updated Dec 15, 2026 · 3:24 PM · 6 phases · click for the full tracker</text>
+<g clip-path="url(#c)"><rect class="full" x="16" y="40" width="183.87" height="14"/><rect class="full" x="199.87" y="40" width="131.33" height="14"/><rect class="full" x="331.2" y="40" width="183.87" height="14"/><rect class="full" x="515.07" y="40" width="131.33" height="14"/><rect class="full" x="646.4" y="40" width="105.07" height="14"/><rect class="done" x="751.47" y="40" width="26.27" height="14"/><rect class="tick" x="199.12" y="40" width="1.5" height="14"/><rect class="tick" x="330.45" y="40" width="1.5" height="14"/><rect class="tick" x="514.32" y="40" width="1.5" height="14"/><rect class="tick" x="645.65" y="40" width="1.5" height="14"/><rect class="tick" x="750.72" y="40" width="1.5" height="14"/></g>
+<text class="mu" x="16" y="70" font-size="11">Updated Dec 15, 2026 · 3:28 PM · 6 phases · click for the full tracker</text>
 </svg>

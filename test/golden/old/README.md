@@ -8,6 +8,7 @@ Never edited. Origins are in `tools/ORIGINS.md`.
 | `lab.master-v1.2.sh` | VM-LAB-STANDARD v1.2 §10 = IceFin Player `scripts/lab.sh` |
 | `lab.master-v1.4.sh` | VM-LAB-STANDARD v1.4 §10 (with the 12 Dec safety-net edit) = DisplayCaps `scripts/lab.sh`; a known copy, not a golden baseline |
 | `progress.master-v1.1.mjs` | PROGRESS-BAR-STANDARD v1.1 reference script; a known copy, and the reference for the v1.1 phase parser |
+| `postmortem.master-v1.1.mjs` | POST-MORTEM-STANDARD v1.1 reference script = DisplayCaps `scripts/postmortem.mjs`; a known copy, and the reference for its phase parser |
 | `lab.audiocaps-origin.sh` | AudioCaps `scripts/lab.sh` on `origin/main` (`put`, pool default `default`) |
 | `lab.audiocaps-local.sh` | AudioCaps `scripts/lab.sh` on local `main` (the 3 unpushed 21 Nov commits: VMDisks default and `doctor` check) |
 | `progress.icefin.mjs` | IceFin Player `scripts/progress.mjs` (per-phase fills, current phase, badge) |
