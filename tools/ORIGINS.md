@@ -12,7 +12,7 @@ Hashes are the first 12 hex digits of SHA-256.
 | `tools/pii-scan.mjs` | `icesuite pii` | PII-REDACTION-STANDARD v1 §10 | `4c798cb4ebd3` | IceFin Player, AudioCaps and IceBreaker copies | Verbatim |
 | `tools/repo-check.mjs` | `icesuite repo-check` | REPO-STRUCTURE-STANDARD v1.1 §10 (1.0.3; v1 `b7831aec75ea` before) | `0e02f435060b` | — | Verbatim |
 | `tools/asset-audit.mjs` | part of `icesuite audit` | ai-assets `tools/asset-audit/audit.mjs` v1.1 | `6cec04ac78a6` | — | Verbatim; run read-only (`--json`, never `--accept`) on the ai-assets folder |
-| `tools/postmortem.mjs` | `icesuite postmortem` | POST-MORTEM-STANDARD v1 §11 | `b7eaf7ff1620` | IceBreaker (`argosy-desktop`) copy at `493eea5` | Generalized in Phase 2 (below) |
+| `tools/postmortem.mjs` | `icesuite postmortem` | POST-MORTEM-STANDARD v1.1 §11 (1.0.3; v1 `b7eaf7ff1620` before) | `1c7190ba945a` | DisplayCaps copy at `07b1c2b` | Generalized in Phase 2 (below); those three changes are carried over onto v1.1 |
 
 ## The two drifted copies
 

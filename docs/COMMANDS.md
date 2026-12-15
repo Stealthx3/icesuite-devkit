@@ -14,7 +14,7 @@ A command's flags and output format are its API: removing one is a major version
 | [`alert`](#alert) | `scripts/phone-alerts.mjs` | Phone Alerts Standard v1 |
 | [`pii`](#pii) | `scripts/pii-scan.mjs` | PII Redaction Standard v1 |
 | [`repo-check`](#repo-check) | `scripts/repo-check.mjs` | Repo Structure Standard v1.1 |
-| [`postmortem`](#postmortem) | `scripts/postmortem.mjs` | Post-Mortem Standard v1 |
+| [`postmortem`](#postmortem) | `scripts/postmortem.mjs` | Post-Mortem Standard v1.1 |
 | [`audit`](#audit) | ai-assets `tools/asset-audit` | all |
 | [`init`](#init), [`update`](#update), [`doctor`](#doctor) | copying files by hand | — |
 

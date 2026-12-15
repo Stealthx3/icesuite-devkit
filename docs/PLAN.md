@@ -43,4 +43,5 @@ is generated from the checkboxes below (Progress Bar Standard).
 - [x] **4.4** Gate: the owner's go-ahead to publish v1.0.0
 
 ## Phase 5 — Maintenance (next devkit release)
-- [x] **5.1** `tools/progress.mjs` and `tools/repo-check.mjs` follow the Progress Bar and Repo Structure v1.1 phase parser (a phase ends at the next heading of the same or a higher level), with the golden tests updated; no repository's counts change today
+- [x] **5.1** `tools/progress.mjs`, `tools/repo-check.mjs` and `tools/postmortem.mjs` follow the Progress Bar, Repo Structure and Post-Mortem v1.1 phase parser (a phase ends at the next heading of the same or a higher level), with the golden tests updated; no repository's counts change today
+- [ ] **5.2** `icesuite audit` compares devkit's own `tools/` with the scripts embedded in the ai-assets masters, apart from the changes `tools/ORIGINS.md` records; today it reads only a repository's `docs/standards/` and `scripts/`, so it missed `postmortem.mjs` falling behind v1.1

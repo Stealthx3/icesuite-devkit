@@ -1,5 +1,5 @@
 {
-  "description": "SHA-256 of every copy of each tool found in the IceSuite repositories' histories (29 Nov 2026), plus later standard masters (VM Lab v1.4 §10, Progress Bar v1.1, Repo Structure v1.1). icesuite init --shims replaces only copies listed here (or identical to devkit's own); icesuite audit uses them to tell a known retired copy from a local edit.",
+  "description": "SHA-256 of every copy of each tool found in the IceSuite repositories' histories (29 Nov 2026), plus later standard masters (VM Lab v1.4 §10, Progress Bar v1.1, Repo Structure v1.1, Post-Mortem v1.1). icesuite init --shims replaces only copies listed here (or identical to devkit's own); icesuite audit uses them to tell a known retired copy from a local edit.",
   "tools": {
     "lab.sh": [
       "07e23713df48b659d07c465ac7f23f4fd3035039d44d6f4b91f1e07ce19b481d",
@@ -25,7 +25,8 @@
       "0e02f435060b1df13db32c23d414b6e629c305ca4c54b76c4ca2edfc609802ab"
     ],
     "postmortem.mjs": [
-      "b7eaf7ff1620635929c416f0ca55ef9d693e948e4cd8373c0cd45aaac9b79180"
+      "b7eaf7ff1620635929c416f0ca55ef9d693e948e4cd8373c0cd45aaac9b79180",
+      "1c7190ba945aee4a81998862fa7a399b9a7fe8d1b156d927e553dff2238f96fa"
     ]
   }
 }
