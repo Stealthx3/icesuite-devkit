@@ -10,6 +10,10 @@ so removing one is a major version.
 - `icesuite audit` checks devkit's own tools against the scripts in the ai-assets masters (`devkit-tool`): it warns
   when a newer standard changed its script, and fails when a script changed without a version bump.
 
+### Fixed
+- `icesuite init` names the project after its GitHub repository, not the folder, so a worktree or a renamed folder
+  gets the right name. Without a GitHub remote it still uses the folder name.
+
 ## [1.0.3] - 2026-12-15
 
 ### Changed

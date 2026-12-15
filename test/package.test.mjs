@@ -216,3 +216,15 @@ test('postmortem counts phases the v1.1 way, like the reference script; that scr
   const d = repo(); fs.mkdirSync(path.join(d, 'scripts')); fs.copyFileSync(reference, path.join(d, 'scripts/postmortem.mjs'));
   assert.match(run(d, ['init', '--shims']).stdout, /replaced scripts\/postmortem\.mjs .*\(a known copy\)/);
 });
+
+test('init names the project after the GitHub repository, else the folder', () => {
+  const named = (remote) => {
+    const d = path.join(tmp(), 'some-worktree'); fs.mkdirSync(d); spawnSync('git', ['init', '-q'], { cwd: d });
+    if (remote) spawnSync('git', ['remote', 'add', 'origin', remote], { cwd: d });
+    const r = run(d, ['init']); assert.equal(r.status, 0, r.stderr);
+    return JSON.parse(fs.readFileSync(path.join(d, '.icesuite.json'), 'utf8')).project.name;
+  };
+  assert.equal(named('https://github.com/Example/My.App.git'), 'my-app');
+  assert.equal(named('git@github.com:Example/.github.git'), 'github');
+  assert.equal(named(null), 'some-worktree');
+});
