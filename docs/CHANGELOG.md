@@ -6,6 +6,13 @@ so removing one is a major version.
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-17
+
+New `lab` behaviour and plug-in hooks, so a minor release. Nothing is removed. One upgrade note: the free-space floor
+is on by default, so `icesuite lab up` now refuses on a host whose pool drive is under 40 GB free (plus the new
+disk's size). Set `lab.freeFloorGb` (or `LAB_FREE_FLOOR_GB`) to change it, or 0 to turn it off. Devkit 1.1.0 warns
+about, and ignores, the new `machine.json` keys, so they can go in before every pin moves.
+
 ### Added
 - `icesuite lab up` refuses to create or start a guest that would leave the pool's drive under a free-space floor
   (`LAB_FREE_FLOOR_GB`, `machine.json` → `lab.freeFloorGb`, default 40 GB, 0 turns it off), and says why. `lab doctor`
