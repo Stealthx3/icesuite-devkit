@@ -80,6 +80,18 @@ test('loadMachine and labEnv precedence', () => {
   const x = loadMachine({ XDG_CONFIG_HOME: d }); assert.equal(x.file, path.join(d, 'icesuite', 'machine.json'));
 });
 
+test('loadMachine: unknown keys are warnings, so a newer machine.json never breaks an older devkit', () => {
+  const d = tmp(); const f = path.join(d, 'machine.json');
+  fs.writeFileSync(f, JSON.stringify({ lab: { pool: 'p1', futureKey: ['x'], bases: { deb: { vol: 'd.qcow2', later: 1 } } }, laterTop: true }));
+  const m = loadMachine({ ICESUITE_MACHINE: f });
+  assert.deepEqual(m.errors, []);
+  assert.deepEqual(m.warnings.sort(), ['/lab/bases/deb/later: unknown key "later"', '/lab/futureKey: unknown key "futureKey"', '/laterTop: unknown key "laterTop"']);
+  assert.equal(labEnv(m, {}).LAB_POOL, 'p1', 'known keys still apply');
+  fs.writeFileSync(f, JSON.stringify({ lab: { pool: '', maxGuests: 0, futureKey: 1 } }));
+  const bad = loadMachine({ ICESUITE_MACHINE: f });
+  assert.equal(bad.errors.length, 2, 'a known key with a bad value is still an error'); assert.equal(bad.warnings.length, 1);
+});
+
 test('compareVersions', () => {
   assert.equal(compareVersions('1.0.0', '1.0.0'), 0);
   assert.equal(compareVersions('1.0.0', '1.0.1'), -1);

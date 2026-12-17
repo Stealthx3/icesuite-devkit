@@ -50,6 +50,9 @@ plug-in's section for its own schema check.
 
 Lives at `$ICESUITE_MACHINE`, else `$XDG_CONFIG_HOME/icesuite/machine.json`, else
 `~/.config/icesuite/machine.json`. Every key is optional and a missing file is valid: CI has none.
+One file serves every devkit version the repositories pin, so a key this devkit doesn't know (one a
+newer devkit added) is a warning in `icesuite doctor`, not an error, and is ignored. Devkit 1.0.3 and
+earlier still reject unknown keys: add a new key only once every pin is on a devkit that knows it.
 
 ```json
 {

@@ -81,6 +81,13 @@ test('lab: maxGuestsIgnore leaves other projects\' guests out of the count', () 
   assert.equal(run(d, ['lab', 'up'], env).status, 0);
 });
 
+test('doctor passes with a machine.json key this devkit doesn\'t know, and warns', () => {
+  const d = repo({ machine: { lab: { pool: 'p', someFutureKey: ['x'] } } });
+  const r = run(d, ['doctor']);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /! machine\.json: \/lab\/someFutureKey: unknown key "someFutureKey" \(from a newer devkit\? this one ignores it\)/);
+});
+
 test('alert: the machine backup channel is used when the project has none', () => {
   const d = repo({ machine: { alerts: { backup: { url: 'https://ntfy.example.org/t' } } } });
   assert.match(run(d, ['alert', 'check']).stdout, /backup channel: ntfy via ntfy\.example\.org/);

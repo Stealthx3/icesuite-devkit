@@ -6,6 +6,11 @@ so removing one is a major version.
 
 ## [Unreleased]
 
+### Changed
+- A `machine.json` key this devkit doesn't know is a warning in `icesuite doctor`, not an error, and is ignored,
+  so a key a newer devkit added doesn't break a repository pinned to an older one. A known key with a bad value
+  is still an error.
+
 ### Added
 - `machine.json` → `lab.maxGuestsIgnore`: guest-name patterns (e.g. `lab-ti-*`) left out of the `maxGuests` count, so
   other projects' guests on a shared host don't block `icesuite lab up`.
