@@ -1,17 +1,20 @@
 #!/usr/bin/env bash
 # A stand-in for virsh, virt-install, qemu-img, rsync, ssh and virt-manager in golden tests.
-# Logs every call to $STUB_LOG and prints canned answers. $STUB_EXISTS lists domains that exist.
+# Logs every call to $STUB_LOG and prints canned answers. $STUB_EXISTS lists domains that exist; df reports
+# $STUB_FREE_GB (default 500) free.
 me="$(basename "$0")"
 printf '%s' "$me" >>"${STUB_LOG:-/dev/null}"; printf ' %q' "$@" >>"${STUB_LOG:-/dev/null}"; echo >>"${STUB_LOG:-/dev/null}"
 args=" $* "
 case "$me" in
   virt-install) [[ "$args" == *" --version "* ]] && echo 5.0.0; exit 0 ;;
   ssh|rsync|qemu-img|virt-manager) exit 0 ;;
+  df) printf 'Avail\n%sG\n' "${STUB_FREE_GB:-500}"; exit 0 ;;
   virsh)
     case "$args" in
       *" version "*) exit 0 ;;
       *" net-info "*) echo "Active:         yes" ;;
       *" pool-info "*) echo "State:          running" ;;
+      *" pool-dumpxml "*) echo "<pool><target><path>${STUB_POOL_PATH:-/var/lib/libvirt/images}</path></target></pool>" ;;
       *" vol-info "*) exit 0 ;;
       *" dominfo "*) for d in ${STUB_EXISTS:-}; do [[ "$args" == *" $d "* ]] && exit 0; done; exit 1 ;;
       *" domstate "*) echo "${STUB_STATE:-running}" ;;
