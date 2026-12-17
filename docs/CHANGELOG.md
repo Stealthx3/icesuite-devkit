@@ -6,6 +6,12 @@ so removing one is a major version.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-17
+
+New `machine.json` settings and audit checks, so a minor release. Nothing is removed and every 1.0.x flag and output
+keeps working. Before adding `lab.maxGuestsIgnore` to a machine's `machine.json`, move every repository's pin to
+1.1.0: 1.0.3 and earlier reject keys they don't know.
+
 ### Changed
 - A `machine.json` key this devkit doesn't know is a warning in `icesuite doctor`, not an error, and is ignored,
   so a key a newer devkit added doesn't break a repository pinned to an older one. A known key with a bad value
