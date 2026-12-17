@@ -36,7 +36,8 @@ Standard v1.4 machine file), `machine.json` → `lab`, the environment, then `la
 exist, `machine.json` wins.
 
 - `LAB_BASE=<name>` in `lab.env` picks a base volume named in `machine.json` → `lab.bases`.
-- `machine.json` → `lab.maxGuests` makes `up` refuse a guest beyond that many running `lab-*` guests on the host.
+- `machine.json` → `lab.maxGuests` makes `up` refuse a guest beyond that many running `lab-*` guests on the host;
+  `lab.maxGuestsIgnore` (patterns such as `lab-ti-*`) leaves other projects' guests out of that count.
   This guest cap is a devkit feature, not part of the VM Lab Standard (the owner, 12 Dec): the stand-alone
   `scripts/lab.sh` has no cap.
 - `put` copies a host file or folder into the guest (from AudioCaps' copy).

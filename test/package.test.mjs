@@ -69,6 +69,18 @@ test('lab: maxGuests refuses a fourth running guest, and doctor reports the coun
   assert.equal(run(repo(), ['lab', 'up'], env).status, 0, 'no limit without machine.json');
 });
 
+test('lab: maxGuestsIgnore leaves other projects\' guests out of the count', () => {
+  const env = { STUB_EXISTS: 'lab-a-main lab-ti-tape-main lab-ti-tape-win10 lab-ti-tape-win11' };
+  const d = repo({ machine: { lab: { maxGuests: 3, maxGuestsIgnore: ['lab-ti-*'] } } });
+  assert.equal(run(d, ['lab', 'up'], env).status, 0, 'one counted guest of three');
+  assert.match(run(d, ['lab', 'doctor'], env).stdout, /running lab guests: 1 of LAB_MAX_GUESTS=3 \(not counting lab-ti-\*\)/);
+  const r = run(repo({ machine: { lab: { maxGuests: 3 } } }), ['lab', 'up'], env);
+  assert.equal(r.status, 1, 'without the pattern all four count'); assert.match(r.stderr, /guest limit: 4/);
+  // A pattern isn't expanded against files in the working folder.
+  fs.writeFileSync(path.join(d, 'lab-ti-file'), '');
+  assert.equal(run(d, ['lab', 'up'], env).status, 0);
+});
+
 test('alert: the machine backup channel is used when the project has none', () => {
   const d = repo({ machine: { alerts: { backup: { url: 'https://ntfy.example.org/t' } } } });
   assert.match(run(d, ['alert', 'check']).stdout, /backup channel: ntfy via ntfy\.example\.org/);
