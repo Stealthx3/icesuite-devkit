@@ -71,6 +71,7 @@ earlier still reject unknown keys: add a new key only once every pin is on a dev
 | `aiAssets` | audit | Folder of the ai-assets standards masters. |
 | `lab.uri`, `net`, `pool`, `baseVol`, `osVariant`, `sshKey`, `hostReserveMb` | lab | Defaults for `LAB_URI`, `LAB_NET`, `LAB_POOL`, `LAB_BASE_VOL`, `LAB_OS_VARIANT`, `LAB_SSH_KEY`, `LAB_HOST_RESERVE_MB`. |
 | `lab.maxGuests` | lab | `LAB_MAX_GUESTS`: lab guests allowed to run at once on this host, across all projects; `up` refuses beyond it. A devkit feature; the VM Lab Standard has no guest cap. |
+| `lab.freeFloorGb` | lab | `LAB_FREE_FLOOR_GB`: GB the pool's drive keeps free. `up` refuses to create a guest (counting its `LAB_DISK_GB`) or start one that would leave less. Default 40; 0 turns it off. Also settable in `~/.config/vm-lab/machine.env`. |
 | `lab.maxGuestsIgnore` | lab | `LAB_MAX_GUESTS_IGNORE`: guest-name patterns (shell globs) left out of that count, for other projects' guests on a shared host, e.g. `["lab-ti-*"]`. Default: none, so every `lab-*` guest counts. |
 | `lab.bases` | lab | Named base volumes, so a `lab.env` can say `LAB_BASE=debian13` instead of a file name. |
 | `alerts.backup` | alert | The phone-alert backup channel when a project has none in `.claude/phone-alerts.local.json`. |

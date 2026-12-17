@@ -43,6 +43,10 @@ exist, `machine.json` wins.
   This guest cap is a devkit feature, not part of the VM Lab Standard (the owner, 12 Dec): the stand-alone
   `scripts/lab.sh` has no cap.
 - `put` copies a host file or folder into the guest (from AudioCaps' copy).
+- `up` keeps the pool's drive above a free-space floor (`LAB_FREE_FLOOR_GB`, default 40 GB, counting the new disk's
+  `LAB_DISK_GB`) and says why when it refuses. `doctor` shows the drive's free space. New guests' disks use
+  `discard=unmap`, so `fstrim` inside a guest returns space to the pool; for an older guest, run
+  `virt-xml <guest> --edit --disk discard=unmap` while it's shut off.
 
 The script is `tools/lab.sh`, the VM Lab Standard's §10 text with the changes listed in `tools/ORIGINS.md`.
 

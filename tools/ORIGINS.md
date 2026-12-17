@@ -58,6 +58,8 @@ Every change is inert unless its new setting is present, so the golden tests abo
 | `lab.sh` | `LAB_BASE=<name>` picks a named base volume (and its OS variant) from `machine.json` `lab.bases`; an unknown name stops with exit 2 | `LAB_BASE` set |
 | `lab.sh` | Sources `~/.config/vm-lab/machine.env` (or `$LAB_MACHINE_ENV`) before `lab.env`, keeping any `LAB_*` already set, so `machine.json` (passed in the environment by `icesuite lab`) wins over it; the same text as VM-LAB-STANDARD v1.4 §10 (1.0.2) | the file exists |
 | `lab.sh` | `up` refuses to start a guest when `LAB_MAX_GUESTS` `lab-*` guests already run on the host, not counting names that match `LAB_MAX_GUESTS_IGNORE`; `doctor` prints the count | `LAB_MAX_GUESTS` set (`machine.json` `lab.maxGuests`) |
+| `lab.sh` | `up` refuses to create or start a guest when the pool's drive would be left under `LAB_FREE_FLOOR_GB` (default 40), counting `LAB_DISK_GB` for a new guest; `doctor` reports the drive's free space (1.2.0) | on by default; `LAB_FREE_FLOOR_GB=0` turns it off (the golden tests do) |
+| `lab.sh` | New guests' disks get `discard=unmap`, so `fstrim` in a guest gives space back to the pool (1.2.0) | every new guest |
 | `phone-alerts.mjs` | The backup channel defaults to `machine.json` `alerts.backup`; a project's own config still wins | `ICESUITE_ALERT_BACKUP` set by `icesuite alert` |
 | `postmortem.mjs` | The plan is the one `progress.config.json` names (else `docs/PLAN.md`) | a `plan` key |
 | `postmortem.mjs` | Transcripts from every git worktree of the repository are mined, not just the main folder's | other worktrees with transcripts |

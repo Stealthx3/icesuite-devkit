@@ -28,6 +28,7 @@
         "sshKey": { "type": "string", "description": "LAB_SSH_KEY: public key injected into guests" },
         "hostReserveMb": { "type": "integer", "minimum": 0, "description": "LAB_HOST_RESERVE_MB" },
         "maxGuests": { "type": "integer", "minimum": 1, "description": "LAB_MAX_GUESTS: lab-* guests allowed to run at once on this host, across all projects. lab up refuses beyond it." },
+        "freeFloorGb": { "type": "integer", "minimum": 0, "description": "LAB_FREE_FLOOR_GB: free space in GB the pool's drive keeps; lab up refuses to create or start a guest that would leave less. Default 40; 0 turns the check off." },
         "maxGuestsIgnore": { "type": "array", "items": { "type": "string", "pattern": "^[A-Za-z0-9._*?-]+$" }, "description": "LAB_MAX_GUESTS_IGNORE: guest-name patterns (shell globs, e.g. lab-ti-*) that don't count toward maxGuests: other projects' guests on a shared host. Default: none." },
         "bases": {
           "type": "object",

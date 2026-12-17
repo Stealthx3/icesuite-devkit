@@ -69,6 +69,31 @@ test('lab: maxGuests refuses a fourth running guest, and doctor reports the coun
   assert.equal(run(repo(), ['lab', 'up'], env).status, 0, 'no limit without machine.json');
 });
 
+test('lab: the pool drive keeps a free-space floor; new disks get discard=unmap', () => {
+  const log = (d) => fs.readFileSync(path.join(d, 'stub.log'), 'utf8');
+  // Room enough: created, with discard=unmap on the disk.
+  let d = repo();
+  let r = run(d, ['lab', 'up'], { STUB_FREE_GB: '500' });
+  assert.equal(r.status, 0, r.stderr); assert.match(log(d), /--disk vol=VMDisks\/lab-demo-main\.qcow2\\,bus=virtio\\,discard=unmap/);
+  // 50 GB free, a 20 GB disk and the 40 GB default floor: refused, with the reason, before anything is created.
+  d = repo();
+  r = run(d, ['lab', 'up'], { STUB_FREE_GB: '50' });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /space: refusing creating lab-demo-main: the drive under pool VMDisks \(\/var\/lib\/libvirt\/images\) has 50 GB free, creating lab-demo-main may need 20 GB, and the floor is 40 GB/);
+  assert.doesNotMatch(log(d), /vol-create-as|virt-install --connect/);
+  // A lower floor from machine.json lets it through; 0 turns the check off.
+  assert.equal(run(repo({ machine: { lab: { freeFloorGb: 10 } } }), ['lab', 'up'], { STUB_FREE_GB: '50' }).status, 0);
+  d = repo();
+  assert.equal(run(d, ['lab', 'up'], { STUB_FREE_GB: '1', LAB_FREE_FLOOR_GB: '0' }).status, 0);
+  assert.doesNotMatch(log(d), /pool-dumpxml/);
+  // Starting a stopped guest needs the floor itself.
+  r = run(repo(), ['lab', 'up'], { STUB_FREE_GB: '30', STUB_EXISTS: 'lab-demo-main', STUB_STATE: 'shut off' });
+  assert.equal(r.status, 1); assert.match(r.stderr, /refusing starting lab-demo-main: .* 30 GB free, .* 0 GB, and the floor is 40 GB/);
+  // doctor reports it.
+  assert.match(run(repo(), ['lab', 'doctor'], { STUB_FREE_GB: '500' }).stdout, /ok {3}pool drive: 500 GB free \(floor 40 GB\)/);
+  assert.match(run(repo(), ['lab', 'doctor'], { STUB_FREE_GB: '20' }).stdout, /warn pool drive: 20 GB free, under the 40 GB floor: up will refuse/);
+});
+
 test('lab: maxGuestsIgnore leaves other projects\' guests out of the count', () => {
   const env = { STUB_EXISTS: 'lab-a-main lab-ti-tape-main lab-ti-tape-win10 lab-ti-tape-win11' };
   const d = repo({ machine: { lab: { maxGuests: 3, maxGuestsIgnore: ['lab-ti-*'] } } });

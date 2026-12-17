@@ -7,6 +7,9 @@ so removing one is a major version.
 ## [Unreleased]
 
 ### Added
+- `icesuite lab up` refuses to create or start a guest that would leave the pool's drive under a free-space floor
+  (`LAB_FREE_FLOOR_GB`, `machine.json` → `lab.freeFloorGb`, default 40 GB, 0 turns it off), and says why. `lab doctor`
+  shows the drive's free space. New guests' disks get `discard=unmap`, so `fstrim` in a guest frees pool space.
 - Plug-ins can add `lab` subcommands (`icesuite.lab`: `icesuite lab server …` runs the plug-in; `lab.sh`'s own
   subcommands stay devkit's) and an audit check (`icesuite.audit`: its JSON findings join `icesuite audit` as
   `plugin:<name>`; `--no-plugin-checks` skips them). For icesuite-lab, which ships as `icesuite labkit …` until then.
