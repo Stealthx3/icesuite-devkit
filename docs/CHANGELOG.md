@@ -6,11 +6,6 @@ so removing one is a major version.
 
 ## [Unreleased]
 
-### Changed
-- In a repository that is itself a plug-in devkit can't find, a command or `lab` subcommand the plug-in declares
-  (such as `icesuite labkit …` in icesuite-lab) now says so and gives the `ICESUITE_PLUGIN_PATH` hint, rather
-  than printing "unknown command" and the help text. `icesuite doctor` warns about it too.
-
 ## [1.2.0] - 2026-12-17
 
 New `lab` behaviour and plug-in hooks, so a minor release. Nothing is removed. One upgrade note: the free-space floor
@@ -31,6 +26,9 @@ about, and ignores, the new `machine.json` keys, so they can go in before every 
   (370 false hits in one tree scan). Discovery no longer records such entries, the scan ignores them, and `scan` and
   `history` print a warning for each one in the identity file, saying how to remove it (`init` rediscovers; a list
   you added yourself is edited by hand).
+- In a repository that is itself a plug-in devkit can't find, a command or `lab` subcommand the plug-in declares
+  (such as `icesuite labkit …` in icesuite-lab) now says so and gives the `ICESUITE_PLUGIN_PATH` hint, rather
+  than printing "unknown command" and the help text. `icesuite doctor` warns about it too.
 
 ## [1.1.0] - 2026-12-17
 
