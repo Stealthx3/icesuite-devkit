@@ -6,6 +6,11 @@ so removing one is a major version.
 
 ## [Unreleased]
 
+### Changed
+- In a repository that is itself a plug-in devkit can't find, a command or `lab` subcommand the plug-in declares
+  (such as `icesuite labkit …` in icesuite-lab) now says so and gives the `ICESUITE_PLUGIN_PATH` hint, rather
+  than printing "unknown command" and the help text. `icesuite doctor` warns about it too.
+
 ## [1.2.0] - 2026-12-17
 
 New `lab` behaviour and plug-in hooks, so a minor release. Nothing is removed. One upgrade note: the free-space floor

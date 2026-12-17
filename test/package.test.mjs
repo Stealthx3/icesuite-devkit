@@ -169,6 +169,29 @@ test('plug-ins: unknown lab subcommands go to the plug-in that declares them; bu
   assert.doesNotMatch(r.stdout, /^labx/m, 'only a listed plug-in is used');
 });
 
+test('plug-ins: a repository that is itself an unseen plug-in gets a hint, not just help', () => {
+  const d = repo({ manifest: { plugins: { 'icesuite-selfx': '0.1.0' } } });
+  fs.mkdirSync(path.join(d, 'bin'));
+  fs.writeFileSync(path.join(d, 'package.json'), JSON.stringify({ name: 'icesuite-selfx', version: '0.1.0', icesuite: { commands: { selfx: 'bin/selfx.mjs' }, lab: { run: 'bin/selfx.mjs', subcommands: ['qemu'] } } }));
+  fs.writeFileSync(path.join(d, 'bin/selfx.mjs'), 'console.log("selfx", process.argv.slice(2).join(" ")); process.exit(5);');
+  let r = run(d, ['selfx', 'qemu', 'install']);
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /"selfx" comes from the plug-in icesuite-selfx in this repository, but devkit can't find that plug-in here/);
+  assert.match(r.stderr, new RegExp(`ICESUITE_PLUGIN_PATH="${d}" icesuite`));
+  assert.doesNotMatch(r.stderr, /unknown command/, 'the hint replaces the help text');
+  r = run(d, ['lab', 'qemu']); assert.equal(r.status, 2); assert.match(r.stderr, /"lab qemu" comes from the plug-in icesuite-selfx/);
+  r = run(d, ['doctor']); assert.equal(r.status, 0, r.stdout);
+  assert.match(r.stdout, /! this repository is the plug-in icesuite-selfx, but devkit can't find it \(selfx, lab qemu unavailable here\)/);
+  assert.doesNotMatch(r.stdout, /add "icesuite-selfx" to "plugins"/, 'already listed');
+  // With the path set, the command runs and doctor is quiet about it.
+  r = run(d, ['selfx', 'qemu', 'install'], { ICESUITE_PLUGIN_PATH: d }); assert.equal(r.status, 5); assert.equal(r.stdout.trim(), 'selfx qemu install');
+  assert.doesNotMatch(run(d, ['doctor'], { ICESUITE_PLUGIN_PATH: d }).stdout, /this repository is the plug-in/);
+  // Not listed in .icesuite.json: the hint says to list it too; other unknown commands still print help.
+  const e = repo(); fs.copyFileSync(path.join(d, 'package.json'), path.join(e, 'package.json'));
+  assert.match(run(e, ['selfx']).stderr, /add "icesuite-selfx" to "plugins" in \.icesuite\.json/);
+  assert.match(run(e, ['nope']).stderr, /unknown command "nope"/);
+});
+
 test('init: detects the repository; --shims replaces only known copies', () => {
   const d = tmp();
   spawnSync('git', ['init', '-q', d]); spawnSync('git', ['-C', d, 'remote', 'add', 'origin', 'https://github.com/Example/My-App.git']);
