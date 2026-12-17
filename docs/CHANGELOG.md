@@ -7,6 +7,8 @@ so removing one is a major version.
 ## [Unreleased]
 
 ### Added
+- `machine.json` → `lab.maxGuestsIgnore`: guest-name patterns (e.g. `lab-ti-*`) left out of the `maxGuests` count, so
+  other projects' guests on a shared host don't block `icesuite lab up`.
 - `icesuite audit` checks devkit's own tools against the scripts in the ai-assets masters (`devkit-tool`): it warns
   when a newer standard changed its script, and fails when a script changed without a version bump.
 

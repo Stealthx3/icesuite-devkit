@@ -81,10 +81,25 @@ wait_ssh() {
   die "SSH to $n ($ip) not ready after 120s"
 }
 
+# icesuite: running lab-* guests that count toward LAB_MAX_GUESTS. LAB_MAX_GUESTS_IGNORE (machine.json
+# lab.maxGuestsIgnore) holds space-separated name patterns, e.g. other projects' `lab-ti-*`, left out of the count.
+counted_guests() {
+  local n=0 g p skip pats=()
+  read -r -a pats <<< "${LAB_MAX_GUESTS_IGNORE:-}"
+  while read -r g; do
+    [[ "$g" == lab-* ]] || continue
+    skip=0
+    # shellcheck disable=SC2053 # the pattern is meant to match
+    for p in "${pats[@]}"; do [[ "$g" == $p ]] && skip=1; done
+    (( skip )) || n=$((n + 1))
+  done < <(V list --name --state-running 2>/dev/null)
+  echo "$n"
+}
+
 check_guests() { # icesuite: LAB_MAX_GUESTS (machine.json lab.maxGuests) caps running lab-* guests on this host
   [ -n "${LAB_MAX_GUESTS:-}" ] || return 0
-  local running; running="$(V list --name --state-running 2>/dev/null | grep -c '^lab-' || true)"
-  (( running < LAB_MAX_GUESTS )) || die "guest limit: $running lab guests already running (LAB_MAX_GUESTS=$LAB_MAX_GUESTS); shut one down first"
+  local running; running="$(counted_guests)"
+  (( running < LAB_MAX_GUESTS )) || die "guest limit: $running lab guests already running (LAB_MAX_GUESTS=$LAB_MAX_GUESTS${LAB_MAX_GUESTS_IGNORE:+, not counting $LAB_MAX_GUESTS_IGNORE}); shut one down first"
 }
 
 check_ram() {
@@ -185,7 +200,7 @@ cmd_doctor() {
   [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && ok "graphical session (lab.sh view works)" || wa "no DISPLAY here: lab.sh view can't open windows; open virt-manager manually"
   echo "  host: $(nproc) CPUs, $(awk '/MemTotal/ {print int($2/1048576)}' /proc/meminfo) GB RAM, $(awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo) MB free"
   echo "  lab guests: $(virsh -q -c "$LAB_URI" list --all --name 2>/dev/null | grep -c '^lab-' || true)"
-  [ -z "${LAB_MAX_GUESTS:-}" ] || echo "  running lab guests: $(virsh -q -c "$LAB_URI" list --name --state-running 2>/dev/null | grep -c '^lab-' || true) of LAB_MAX_GUESTS=$LAB_MAX_GUESTS"
+  [ -z "${LAB_MAX_GUESTS:-}" ] || echo "  running lab guests: $(counted_guests) of LAB_MAX_GUESTS=$LAB_MAX_GUESTS${LAB_MAX_GUESTS_IGNORE:+ (not counting $LAB_MAX_GUESTS_IGNORE)}"
   [ $bad -eq 0 ] && echo "doctor: OK" || { echo "doctor: FAILED"; exit 1; }
 }
 

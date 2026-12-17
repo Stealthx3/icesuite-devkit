@@ -28,6 +28,7 @@
         "sshKey": { "type": "string", "description": "LAB_SSH_KEY: public key injected into guests" },
         "hostReserveMb": { "type": "integer", "minimum": 0, "description": "LAB_HOST_RESERVE_MB" },
         "maxGuests": { "type": "integer", "minimum": 1, "description": "LAB_MAX_GUESTS: lab-* guests allowed to run at once on this host, across all projects. lab up refuses beyond it." },
+        "maxGuestsIgnore": { "type": "array", "items": { "type": "string", "pattern": "^[A-Za-z0-9._*?-]+$" }, "description": "LAB_MAX_GUESTS_IGNORE: guest-name patterns (shell globs, e.g. lab-ti-*) that don't count toward maxGuests: other projects' guests on a shared host. Default: none." },
         "bases": {
           "type": "object",
           "description": "Named base volumes in the pool, so lab.env can say LAB_BASE=<name> instead of a file name.",
