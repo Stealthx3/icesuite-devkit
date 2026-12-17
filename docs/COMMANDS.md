@@ -183,6 +183,6 @@ in `$ICESUITE_PLUGIN_PATH`, the repository's `node_modules`, next to devkit's in
 ```yaml
 - uses: actions/setup-node@v4
   with: { node-version: 24 }
-- uses: Stealthx3/icesuite-devkit@v1.0.3   # installs the version .icesuite.json pins, runs icesuite doctor
+- uses: Stealthx3/icesuite-devkit@v1.1.0   # installs the version .icesuite.json pins, runs icesuite doctor
 - run: icesuite pii scan
 ```
