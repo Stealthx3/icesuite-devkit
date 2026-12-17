@@ -183,6 +183,11 @@ A plug-in is an npm package listed in `.icesuite.json` → `plugins` (name → e
 reads its section with `import { loadManifest, section } from 'icesuite-devkit/manifest'`. Plug-ins are found
 in `$ICESUITE_PLUGIN_PATH`, the repository's `node_modules`, next to devkit's install, and npm's global folder.
 
+A plug-in's own repository isn't one of those places. Run its commands there with
+`ICESUITE_PLUGIN_PATH="$PWD" icesuite …`, and list the plug-in under `plugins` in its `.icesuite.json`. When the
+repository is a plug-in devkit can't see, a command or `lab` subcommand it declares prints that hint instead of
+help, and `doctor` warns about it.
+
 Since 1.2.0 a plug-in can also extend `lab` and `audit`:
 
 ```json
