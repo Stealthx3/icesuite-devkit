@@ -9,7 +9,7 @@ Hashes are the first 12 hex digits of SHA-256.
 | `tools/lab.sh` | `icesuite lab` | AudioCaps `scripts/lab.sh`, local `main` at `b5f1d56` (3 unpushed commits on `origin/main` `da20513`) | `1f52e43ba1ce` | VM-LAB-STANDARD v1.2 §10 (`07e23713df48`) plus `put` | See *lab.sh* below |
 | `tools/progress.mjs` | `icesuite progress` | IceFin Player `scripts/progress.mjs` at `426dd69` (last change `ce5e50d`, 9 Nov) | `e2d1f3791b58` | — | The v1.1 phase parser (1.0.3), see *progress.mjs* below |
 | `tools/phone-alerts.mjs` | `icesuite alert` | PHONE-ALERTS-STANDARD v1 §8 | `23ba53875efc` | IceFin Player and AudioCaps copies | Default backup channel from `machine.json` (Phase 2) |
-| `tools/pii-scan.mjs` | `icesuite pii` | PII-REDACTION-STANDARD v1 §10 | `4c798cb4ebd3` | IceFin Player, AudioCaps and IceBreaker copies | Verbatim |
+| `tools/pii-scan.mjs` | `icesuite pii` | PII-REDACTION-STANDARD v1 §10 | `4c798cb4ebd3` | IceFin Player, AudioCaps and IceBreaker copies | Verbatim until 1.2.0; see *Phase 2 changes* |
 | `tools/repo-check.mjs` | `icesuite repo-check` | REPO-STRUCTURE-STANDARD v1.1 §10 (1.0.3; v1 `b7831aec75ea` before) | `0e02f435060b` | — | Verbatim |
 | `tools/asset-audit.mjs` | part of `icesuite audit` | ai-assets `tools/asset-audit/audit.mjs` v1.1 | `6cec04ac78a6` | — | Verbatim; run read-only (`--json`, never `--accept`) on the ai-assets folder |
 | `tools/postmortem.mjs` | `icesuite postmortem` | POST-MORTEM-STANDARD v1.1 §11 (1.0.3; v1 `b7eaf7ff1620` before) | `1c7190ba945a` | DisplayCaps copy at `07b1c2b` | Generalized in Phase 2 (below); those three changes are carried over onto v1.1 |
@@ -60,6 +60,7 @@ Every change is inert unless its new setting is present, so the golden tests abo
 | `lab.sh` | `up` refuses to start a guest when `LAB_MAX_GUESTS` `lab-*` guests already run on the host, not counting names that match `LAB_MAX_GUESTS_IGNORE`; `doctor` prints the count | `LAB_MAX_GUESTS` set (`machine.json` `lab.maxGuests`) |
 | `lab.sh` | `up` refuses to create or start a guest when the pool's drive would be left under `LAB_FREE_FLOOR_GB` (default 40), counting `LAB_DISK_GB` for a new guest; `doctor` reports the drive's free space (1.2.0) | on by default; `LAB_FREE_FLOOR_GB=0` turns it off (the golden tests do) |
 | `lab.sh` | New guests' disks get `discard=unmap`, so `fstrim` in a guest gives space back to the pool (1.2.0) | every new guest |
+| `pii-scan.mjs` | Identity entries that are common words (`and`, `the`, …) or under 3 characters are left out of discovery and ignored by the scan; `scan` and `history` warn about each one in the identity file and say how to remove it (1.2.0) | such an entry exists |
 | `phone-alerts.mjs` | The backup channel defaults to `machine.json` `alerts.backup`; a project's own config still wins | `ICESUITE_ALERT_BACKUP` set by `icesuite alert` |
 | `postmortem.mjs` | The plan is the one `progress.config.json` names (else `docs/PLAN.md`) | a `plan` key |
 | `postmortem.mjs` | Transcripts from every git worktree of the repository are mined, not just the main folder's | other worktrees with transcripts |

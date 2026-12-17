@@ -21,6 +21,12 @@ about, and ignores, the new `machine.json` keys, so they can go in before every 
   subcommands stay devkit's) and an audit check (`icesuite.audit`: its JSON findings join `icesuite audit` as
   `plugin:<name>`; `--no-plugin-checks` skips them). For icesuite-lab, which ships as `icesuite labkit …` until then.
 
+### Fixed
+- `icesuite pii`: an identity entry that is a common word (such as "and") or under 3 characters matched everywhere
+  (370 false hits in one tree scan). Discovery no longer records such entries, the scan ignores them, and `scan` and
+  `history` print a warning for each one in the identity file, saying how to remove it (`init` rediscovers; a list
+  you added yourself is edited by hand).
+
 ## [1.1.0] - 2026-12-17
 
 New `machine.json` settings and audit checks, so a minor release. Nothing is removed and every 1.0.x flag and output
