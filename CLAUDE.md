@@ -27,4 +27,4 @@ These ai-assets standards apply, vendored under `docs/standards/`:
 - **Git.** Branch `<type>/<kebab-case>`, Conventional Commits, never push to `main`: every change goes
   through a pull request the owner merges. Identity: Stealthx3 with the GitHub no-reply address.
 - **API.** A command's flags and output format are its API: removing one is a major version.
-- Progress page: `docs/progress/index.html`, generated from `docs/PLAN.md`.
+- Progress page: `docs/progress/index.html`, generated from `docs/PLAN.md` and published by GitHub Pages at https://stealthx3.github.io/icesuite-devkit/ (`.github/workflows/pages.yml`).
