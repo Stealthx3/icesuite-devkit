@@ -102,7 +102,7 @@ Playwright is found next to devkit when the project has none (any Chromium-famil
 ## audit
 
 ```bash
-icesuite audit [--workspace DIR]… [--ai-assets DIR] [--out DIR] [--only a,b] [--expect a,b] [--latest X.Y.Z] [--no-checks]
+icesuite audit [--workspace DIR]… [--ai-assets DIR] [--out DIR] [--only a,b] [--expect a,b] [--latest X.Y.Z] [--no-checks] [--no-plugin-checks]
 ```
 
 Reads every repository under the workspaces (`machine.json` → `workspaces`) and writes
@@ -118,6 +118,7 @@ writes inside a repository or ai-assets. Exit 1 when anything fails.
 | `repo-check`, `pii` | the standard's own check fails | — | — |
 | `drift` | one tool's copies differ across repositories while claiming the same version | — | — |
 | `devkit-tool` | a master's script changed with no version bump, or the master is older than the version devkit follows | a newer master version changed the script: update devkit's tool | no such master in ai-assets |
+| `plugin:<name>` | the plug-in's check reports a failure | its warnings, or output it can't read | its notes |
 | `ai-assets` | the ai-assets folder audit finds errors | its warnings | — |
 
 A repository's `.icesuite.json` → `audit.intended` turns a listed difference into a note (with its reason),
@@ -177,6 +178,24 @@ A plug-in is an npm package listed in `.icesuite.json` → `plugins` (name → e
 `ICESUITE_DEVKIT_VERSION` set, and `doctor` validates the `fork` section with the plug-in's schema. A plug-in
 reads its section with `import { loadManifest, section } from 'icesuite-devkit/manifest'`. Plug-ins are found
 in `$ICESUITE_PLUGIN_PATH`, the repository's `node_modules`, next to devkit's install, and npm's global folder.
+
+Since 1.2.0 a plug-in can also extend `lab` and `audit`:
+
+```json
+"icesuite": {
+  "commands": { "labkit": "bin/labkit.mjs" },
+  "lab": { "run": "bin/labkit.mjs", "subcommands": ["server", "image", "win", "guests"] },
+  "audit": "bin/labkit.mjs guests --json"
+}
+```
+
+- **`lab`:** `icesuite lab server up …` runs `node <package>/bin/labkit.mjs server up …` with the lab environment
+  (machine settings, `LAB_ROOT`) and the `ICESUITE_*` variables. `lab.sh`'s own subcommands (`doctor`, `up`,
+  `run` …) always stay devkit's, so a plug-in can't take them over.
+- **`audit`:** `icesuite audit` runs the command once for the machine, for every installed plug-in that an audited
+  repository lists. The command prints `{"findings": [{"level": "fail|warn|note|ok", "id", "where", "text"}]}` on
+  stdout. Its findings join the report under the check `plugin:<name>`, and a `fail` fails the audit. Output it
+  can't read becomes one warning. `--no-plugin-checks` skips plug-in checks.
 
 ## In CI
 

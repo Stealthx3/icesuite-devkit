@@ -26,9 +26,9 @@ function workspace() {
   };
   return { w, ws, assets, mk };
 }
-const audit = (W, extra = []) => {
+const audit = (W, extra = [], env = {}) => {
   const out = path.join(W.w, 'report');
-  const r = spawnSync(process.execPath, [BIN, 'audit', '--workspace', W.ws, '--ai-assets', W.assets, '--out', out, '--no-checks', ...extra], { encoding: 'utf8', env: { ...process.env, ICESUITE_MACHINE: path.join(W.w, 'none.json') } });
+  const r = spawnSync(process.execPath, [BIN, 'audit', '--workspace', W.ws, '--ai-assets', W.assets, '--out', out, '--no-checks', ...extra], { encoding: 'utf8', env: { ...process.env, ICESUITE_MACHINE: path.join(W.w, 'none.json'), ...env } });
   const json = fs.readdirSync(out).find((f) => f.endsWith('.json'));
   return { ...r, rep: JSON.parse(fs.readFileSync(path.join(out, json), 'utf8')), md: fs.readFileSync(path.join(out, json.replace('.json', '.md')), 'utf8') };
 };
@@ -133,3 +133,40 @@ test('the report lists a devkit tool that fell behind its master', () => {
   assert.ok(r.rep.devkitTools.some((f) => f.path === 'tools/postmortem.mjs' && f.level === 'warn' && /the master is v9/.test(f.msg)));
   assert.match(r.stdout, /warn: tools\/postmortem\.mjs/); assert.match(r.md, /## devkit's tools[\s\S]*tools\/postmortem\.mjs/);
 });
+
+test('plug-in checks run once and their findings join the report', () => {
+  const W = workspace(); const p = path.join(W.w, 'plugins', 'icesuite-labx');
+  fs.mkdirSync(path.join(p, 'bin'), { recursive: true });
+  fs.writeFileSync(path.join(p, 'package.json'), JSON.stringify({ name: 'icesuite-labx', version: '0.1.0', icesuite: { commands: { labx: 'bin/labx.mjs' }, audit: 'bin/labx.mjs guests --json' } }));
+  const runs = path.join(W.w, 'runs');
+  fs.writeFileSync(path.join(p, 'bin/labx.mjs'), [
+    "import fs from 'node:fs';",
+    `fs.appendFileSync(${JSON.stringify(runs)}, process.argv.slice(2).join(' ') + '\\n');`,
+    'console.log(JSON.stringify({ findings: [',
+    "  { level: 'fail', id: 'guest-cap', where: 'host', text: '4 IceSuite guests running, the cap is 3' },",
+    "  { level: 'info', id: 'pool', where: 'VMDisks', text: '120 GB free' },",
+    "  { level: 'ok', id: 'paused', where: 'host', text: 'none paused' } ] }));",
+    'process.exit(1);',
+  ].join('\n'));
+  W.mk('one', { extra: { plugins: { 'icesuite-labx': '0.1.0' } } }); W.mk('two', { extra: { plugins: { 'icesuite-labx': '0.1.0' } } });
+  const r = audit(W, [], { ICESUITE_PLUGIN_PATH: path.join(W.w, 'plugins') });
+  assert.equal(fs.readFileSync(runs, 'utf8').trim().split('\n').length, 1, 'once, though two repositories list it');
+  const pc = r.rep.pluginChecks[0];
+  assert.equal(pc.plugin, 'icesuite-labx');
+  assert.deepEqual(pc.findings.map((f) => [f.check, f.level]), [['plugin:icesuite-labx', 'fail'], ['plugin:icesuite-labx', 'note'], ['plugin:icesuite-labx', 'ok']]);
+  assert.equal(r.status, 1, 'a plug-in failure fails the audit');
+  assert.match(r.stdout, /✗ plug-in icesuite-labx: 1 fail · 0 warn/);
+  assert.match(r.md, /## Plug-in checks[\s\S]*\[guest-cap\] 4 IceSuite guests running/);
+  assert.equal(audit(W, ['--no-plugin-checks'], { ICESUITE_PLUGIN_PATH: path.join(W.w, 'plugins') }).rep.pluginChecks.length, 0);
+});
+
+test('a plug-in check with unreadable output is one warning', () => {
+  const W = workspace(); const p = path.join(W.w, 'plugins', 'icesuite-bad');
+  fs.mkdirSync(p, { recursive: true });
+  fs.writeFileSync(path.join(p, 'package.json'), JSON.stringify({ name: 'icesuite-bad', version: '1.0.0', icesuite: { audit: 'check.mjs' } }));
+  fs.writeFileSync(path.join(p, 'check.mjs'), 'console.log("not json"); console.error("boom");');
+  W.mk('one', { extra: { plugins: { 'icesuite-bad': '1.0.0' } } });
+  const f = audit(W, [], { ICESUITE_PLUGIN_PATH: path.join(W.w, 'plugins') }).rep.pluginChecks[0].findings;
+  assert.equal(f.length, 1); assert.equal(f[0].level, 'warn'); assert.match(f[0].msg, /no readable findings.*boom/);
+});
+
