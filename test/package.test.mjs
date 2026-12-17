@@ -127,6 +127,23 @@ test('plug-ins: commands, owned sections and their schemas', () => {
   r = run(d, ['doctor']); assert.equal(r.status, 0, r.stdout); assert.match(r.stdout, /not installed/);
 });
 
+test('plug-ins: unknown lab subcommands go to the plug-in that declares them; built-in ones never do', () => {
+  const p = tmp(); const pkg = path.join(p, 'icesuite-labx');
+  fs.mkdirSync(path.join(pkg, 'bin'), { recursive: true });
+  fs.writeFileSync(path.join(pkg, 'package.json'), JSON.stringify({ name: 'icesuite-labx', version: '0.1.0', icesuite: { commands: { labx: 'bin/labx.mjs' }, lab: { run: 'bin/labx.mjs', subcommands: ['server', 'image', 'up'] } } }));
+  fs.writeFileSync(path.join(pkg, 'bin/labx.mjs'), 'console.log("labx", process.argv.slice(2).join(" "), process.env.ICESUITE_ROOT, process.env.LAB_POOL || "-"); process.exit(4);');
+  const env = { ICESUITE_PLUGIN_PATH: p };
+  const d = repo({ manifest: { plugins: { 'icesuite-labx': '0.1.0' } }, machine: { lab: { pool: 'p-mach' } } });
+  let r = run(d, ['lab', 'server', 'up', 'jellyfin'], env);
+  assert.equal(r.status, 4); assert.equal(r.stdout.trim(), `labx server up jellyfin ${d} p-mach`, 'forwarded, with the lab environment');
+  r = run(d, ['lab', 'up'], { ...env, STUB_EXISTS: 'lab-demo-main', STUB_RUNNING: 'lab-demo-main' });
+  assert.doesNotMatch(r.stdout, /^labx/m, 'lab.sh keeps its own subcommands');
+  assert.match(run(d, ['help'], env).stdout, /lab server\s+from icesuite-labx 0\.1\.0/);
+  assert.doesNotMatch(run(d, ['help'], env).stdout, /lab up\s+from/);
+  r = run(repo(), ['lab', 'server'], env);
+  assert.doesNotMatch(r.stdout, /^labx/m, 'only a listed plug-in is used');
+});
+
 test('init: detects the repository; --shims replaces only known copies', () => {
   const d = tmp();
   spawnSync('git', ['init', '-q', d]); spawnSync('git', ['-C', d, 'remote', 'add', 'origin', 'https://github.com/Example/My-App.git']);
@@ -246,4 +263,10 @@ test('init names the project after the GitHub repository, else the folder', () =
   assert.equal(named('https://github.com/Example/My.App.git'), 'my-app');
   assert.equal(named('git@github.com:Example/.github.git'), 'github');
   assert.equal(named(null), 'some-worktree');
+});
+
+test("lab: devkit's list of lab.sh subcommands matches the script", async () => {
+  const { LAB_SUBCOMMANDS } = await import('../lib/cli.mjs');
+  const line = fs.readFileSync(path.join(here, '../tools/lab.sh'), 'utf8').match(/^\s+(doctor\|[a-z|]+)\)/m)[1];
+  assert.deepEqual([...LAB_SUBCOMMANDS].sort(), line.split('|').sort());
 });

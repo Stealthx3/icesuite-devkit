@@ -6,6 +6,11 @@ so removing one is a major version.
 
 ## [Unreleased]
 
+### Added
+- Plug-ins can add `lab` subcommands (`icesuite.lab`: `icesuite lab server …` runs the plug-in; `lab.sh`'s own
+  subcommands stay devkit's) and an audit check (`icesuite.audit`: its JSON findings join `icesuite audit` as
+  `plugin:<name>`; `--no-plugin-checks` skips them). For icesuite-lab, which ships as `icesuite labkit …` until then.
+
 ## [1.1.0] - 2026-12-17
 
 New `machine.json` settings and audit checks, so a minor release. Nothing is removed and every 1.0.x flag and output
