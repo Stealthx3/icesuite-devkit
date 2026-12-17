@@ -23,7 +23,7 @@
       "standard": "PII-REDACTION-STANDARD",
       "version": "v1",
       "sha256": "4c798cb4ebd35fb1e0ae792bfa492499f21bab76ec7510a672aae02dcb7fab9b",
-      "verbatim": true
+      "verbatim": false
     },
     "repo-check.mjs": {
       "standard": "REPO-STRUCTURE-STANDARD",
