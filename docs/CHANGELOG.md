@@ -6,6 +6,11 @@ so removing one is a major version.
 
 ## [Unreleased]
 
+### Changed
+- `tools/pii-scan.mjs` is the PII Redaction Standard v1.1 script, verbatim again: ai-assets took devkit 1.2.0's
+  common-word fix into the standard. Only the version strings change (`VERSION` is now `v1.1`). The standard is
+  vendored at v1.1, and `icesuite audit` knows both the v1 copy and devkit 1.2.0's copy.
+
 ## [1.2.0] - 2026-12-17
 
 New `lab` behaviour and plug-in hooks, so a minor release. Nothing is removed. One upgrade note: the free-space floor

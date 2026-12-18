@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// pii-scan.mjs — PII Redaction Standard v1. Node >=18, no dependencies. Run from the repo root.
+// pii-scan.mjs — PII Redaction Standard v1.1. Node >=18, no dependencies. Run from the repo root.
 //   node scripts/pii-scan.mjs init                      discover this machine's identifying values into the private identity file (outside the repo)
 //   node scripts/pii-scan.mjs scan [paths…]             scan the working tree (or given files) for PII; exit 1 on findings
 //   node scripts/pii-scan.mjs scan --staged             scan what is staged for commit (used by the pre-commit hook)
@@ -13,7 +13,7 @@ import os from 'node:os';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 
-const VERSION = 'v1';
+const VERSION = 'v1.1';
 const ROOT = process.cwd();
 const CONF_DIR = path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'pii-redaction');
 const IDENTITY = path.join(CONF_DIR, 'identity.json');
