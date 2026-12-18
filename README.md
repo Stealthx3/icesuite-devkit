@@ -43,14 +43,14 @@ fix lands everywhere with one release, and `icesuite audit` reports any reposito
 ## Getting started
 
 ```bash
-npm install -g https://github.com/Stealthx3/icesuite-devkit/releases/download/v1.1.0/icesuite-devkit-1.1.0.tgz
+npm install -g https://github.com/Stealthx3/icesuite-devkit/releases/download/v1.2.0/icesuite-devkit-1.2.0.tgz
 cd your-repository
 icesuite init --shims    # writes .icesuite.json, swaps known script copies for shims
 icesuite doctor
 ```
 
 Per-machine settings go in `~/.config/icesuite/machine.json` (see [`examples/machine.example.json`](examples/machine.example.json)).
-In CI, use the action: `- uses: Stealthx3/icesuite-devkit@v1.1.0`.
+In CI, use the action: `- uses: Stealthx3/icesuite-devkit@v1.2.0`.
 
 ## Documentation
 
