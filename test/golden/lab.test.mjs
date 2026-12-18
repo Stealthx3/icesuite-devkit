@@ -31,12 +31,14 @@ function run(script, proj, args, extraEnv = {}) {
   const log = path.join(proj, `stub-${path.basename(script)}-${args.join('_').replace(/\W/g, '')}.log`);
   fs.writeFileSync(log, '');
   let file = script; const env = {
-    PATH: `${STUBS}:/usr/bin:/bin`, HOME: proj, STUB_LOG: log, LANG: 'C', ...extraEnv,
+    // The free-space floor is devkit's own addition (tools/ORIGINS.md): off here, so old and new compare alike.
+    PATH: `${STUBS}:/usr/bin:/bin`, HOME: proj, STUB_LOG: log, LANG: 'C', LAB_FREE_FLOOR_GB: '0', ...extraEnv,
   };
   if (script === NEW) env.LAB_ROOT = proj;
   else { file = path.join(proj, 'scripts', 'lab.sh'); fs.copyFileSync(script, file); fs.chmodSync(file, 0o755); }
   const r = spawnSync('bash', [file, ...args], { cwd: proj, env, encoding: 'utf8', timeout: 20000 });
-  const norm = (s) => s.replaceAll(proj, '<proj>').replace(/\/tmp\/tmp\.\w+/g, '<tmp>')
+  // New guests' disks get discard=unmap (devkit 1.2.0), the one change in the virt-install call.
+  const norm = (s) => s.replace(/\\?,discard=unmap/g, '').replaceAll(proj, '<proj>').replace(/\/tmp\/tmp\.\w+/g, '<tmp>')
     .replace(/host: \d+ CPUs, \d+ GB RAM, \d+ MB free/, 'host: <host>')
     .replace(/^\S*lab[\w.-]*\.sh: line \d+:/gm, 'lab.sh: line N:');
   return { status: r.status, out: norm(r.stdout), err: norm(r.stderr), calls: norm(fs.readFileSync(log, 'utf8')) };

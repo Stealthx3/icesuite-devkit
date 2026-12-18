@@ -6,10 +6,29 @@ so removing one is a major version.
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-17
+
+New `lab` behaviour and plug-in hooks, so a minor release. Nothing is removed. One upgrade note: the free-space floor
+is on by default, so `icesuite lab up` now refuses on a host whose pool drive is under 40 GB free (plus the new
+disk's size). Set `lab.freeFloorGb` (or `LAB_FREE_FLOOR_GB`) to change it, or 0 to turn it off. Devkit 1.1.0 warns
+about, and ignores, the new `machine.json` keys, so they can go in before every pin moves.
+
 ### Added
+- `icesuite lab up` refuses to create or start a guest that would leave the pool's drive under a free-space floor
+  (`LAB_FREE_FLOOR_GB`, `machine.json` → `lab.freeFloorGb`, default 40 GB, 0 turns it off), and says why. `lab doctor`
+  shows the drive's free space. New guests' disks get `discard=unmap`, so `fstrim` in a guest frees pool space.
 - Plug-ins can add `lab` subcommands (`icesuite.lab`: `icesuite lab server …` runs the plug-in; `lab.sh`'s own
   subcommands stay devkit's) and an audit check (`icesuite.audit`: its JSON findings join `icesuite audit` as
   `plugin:<name>`; `--no-plugin-checks` skips them). For icesuite-lab, which ships as `icesuite labkit …` until then.
+
+### Fixed
+- `icesuite pii`: an identity entry that is a common word (such as "and") or under 3 characters matched everywhere
+  (370 false hits in one tree scan). Discovery no longer records such entries, the scan ignores them, and `scan` and
+  `history` print a warning for each one in the identity file, saying how to remove it (`init` rediscovers; a list
+  you added yourself is edited by hand).
+- In a repository that is itself a plug-in devkit can't find, a command or `lab` subcommand the plug-in declares
+  (such as `icesuite labkit …` in icesuite-lab) now says so and gives the `ICESUITE_PLUGIN_PATH` hint, rather
+  than printing "unknown command" and the help text. `icesuite doctor` warns about it too.
 
 ## [1.1.0] - 2026-12-17
 

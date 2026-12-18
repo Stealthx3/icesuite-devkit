@@ -102,6 +102,18 @@ check_guests() { # icesuite: LAB_MAX_GUESTS (machine.json lab.maxGuests) caps ru
   (( running < LAB_MAX_GUESTS )) || die "guest limit: $running lab guests already running (LAB_MAX_GUESTS=$LAB_MAX_GUESTS${LAB_MAX_GUESTS_IGNORE:+, not counting $LAB_MAX_GUESTS_IGNORE}); shut one down first"
 }
 
+# icesuite: the pool's drive keeps LAB_FREE_FLOOR_GB free (machine.json lab.freeFloorGb or machine.env; default
+# 40, 0 turns it off), counting NEED_GB the guest may grow by. Same rule as icesuite-lab's lib/space.sh.
+check_space() { # NEED_GB WHAT
+  local floor="${LAB_FREE_FLOOR_GB:-40}" need="$1" what="$2" path free
+  (( floor > 0 )) || return 0
+  path="$(V pool-dumpxml "$LAB_POOL" 2>/dev/null | sed -n 's:.*<path>\(.*\)</path>.*:\1:p' | head -1)"
+  [ -n "$path" ] || die "space: can't read where pool $LAB_POOL lives, so its free space can't be checked (LAB_FREE_FLOOR_GB=$floor; 0 skips the check)"
+  free="$(df -B1G --output=avail "$path" 2>/dev/null | tail -1 | tr -d ' G')"
+  [[ "$free" =~ ^[0-9]+$ ]] || die "space: can't read the free space on $path"
+  (( free - need >= floor )) || die "space: refusing $what: the drive under pool $LAB_POOL ($path) has ${free} GB free, $what may need ${need} GB, and the floor is ${floor} GB (LAB_FREE_FLOOR_GB). Free space first."
+}
+
 check_ram() {
   local avail; avail="$(awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo)"
   (( avail - LAB_RAM_MB >= LAB_HOST_RESERVE_MB )) || \
@@ -189,6 +201,14 @@ cmd_doctor() {
   else no "cannot connect $LAB_URI without sudo (libvirt group? libvirtd running?)"; fi
   virsh -q -c "$LAB_URI" net-info "$LAB_NET" 2>/dev/null | grep 'Active:.*yes' >/dev/null && ok "network $LAB_NET active" || no "network $LAB_NET not active"
   virsh -q -c "$LAB_URI" pool-info "$LAB_POOL" 2>/dev/null | grep 'State:.*running' >/dev/null && ok "pool $LAB_POOL running" || no "pool $LAB_POOL not running"
+  if (( ${LAB_FREE_FLOOR_GB:-40} > 0 )); then # icesuite: the free-space floor (check_space)
+    local pp pf; pp="$(virsh -q -c "$LAB_URI" pool-dumpxml "$LAB_POOL" 2>/dev/null | sed -n 's:.*<path>\(.*\)</path>.*:\1:p' | head -1)"
+    pf="$([ -n "$pp" ] && df -B1G --output=avail "$pp" 2>/dev/null | tail -1 | tr -d ' G')"
+    if [[ "$pf" =~ ^[0-9]+$ ]]; then
+      (( pf >= ${LAB_FREE_FLOOR_GB:-40} )) && ok "pool drive: ${pf} GB free (floor ${LAB_FREE_FLOOR_GB:-40} GB)" \
+        || wa "pool drive: ${pf} GB free, under the ${LAB_FREE_FLOOR_GB:-40} GB floor: up will refuse"
+    fi
+  fi
   [ "$LAB_POOL" = default ] && no "LAB_POOL=default: lab disks belong in the VMDisks pool (§4)"
   if [ "$LAB_KIND" = vm ]; then
     [ -n "$LAB_BASE_VOL" ] && virsh -q -c "$LAB_URI" vol-info --pool "$LAB_POOL" "$LAB_BASE_VOL" >/dev/null 2>&1 \
@@ -208,7 +228,7 @@ cmd_up() {
   local role="${1:-main}" n; n="$(name_of "$role")"; guard "$n"
   local meta="title=lab $LAB_PROJECT ($role),description=lab:$LAB_PROJECT"
   if exists "$n"; then
-    [ "$(state "$n")" = running ] || { check_guests; check_ram; V start "$n" >/dev/null; }
+    [ "$(state "$n")" = running ] || { check_guests; check_ram; [ "$LAB_KIND" = lxc ] || check_space 0 "starting $n"; V start "$n" >/dev/null; }
     auto_view "$role"
     if [ "$LAB_KIND" = vm ]; then wait_ssh "$n"; echo "up: $n running"; echo "ip: $(ip_of "$n")"
     else echo "up: $n running (lxc)"; fi
@@ -216,6 +236,7 @@ cmd_up() {
   fi
   check_guests
   check_ram
+  [ "$LAB_KIND" = lxc ] || check_space "$LAB_DISK_GB" "creating $n"
   if [ "$LAB_KIND" = lxc ]; then
     local fs="/var/lib/libvirt/lxc/$n"
     echo "lab: creating LXC rootfs copy at $fs (needs sudo)"
@@ -232,7 +253,7 @@ cmd_up() {
     --backing-vol "$LAB_BASE_VOL" --backing-vol-format qcow2 >/dev/null
   virt-install --connect "$LAB_URI" --name "$n" --memory "$LAB_RAM_MB" --vcpus "$LAB_VCPUS" \
     --cpu host-passthrough --os-variant "$LAB_OS_VARIANT" --import \
-    --disk "vol=$LAB_POOL/$n.qcow2,bus=virtio" --network "network=$LAB_NET,model=virtio" \
+    --disk "vol=$LAB_POOL/$n.qcow2,bus=virtio,discard=unmap" --network "network=$LAB_NET,model=virtio" \
     --cloud-init "user-data=$ud,meta-data=$md" --graphics "$LAB_GRAPHICS" --serial pty --console pty,target_type=serial \
     --metadata "$meta" --noautoconsole >/dev/null
   auto_view "$role"
