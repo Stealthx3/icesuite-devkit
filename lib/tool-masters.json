@@ -21,9 +21,9 @@
     },
     "pii-scan.mjs": {
       "standard": "PII-REDACTION-STANDARD",
-      "version": "v1",
-      "sha256": "4c798cb4ebd35fb1e0ae792bfa492499f21bab76ec7510a672aae02dcb7fab9b",
-      "verbatim": false
+      "version": "v1.1",
+      "sha256": "1fbb2f7fe353213483e7a60128693172a680af48c332c7cafd22e7ee173b4f21",
+      "verbatim": true
     },
     "repo-check.mjs": {
       "standard": "REPO-STRUCTURE-STANDARD",
