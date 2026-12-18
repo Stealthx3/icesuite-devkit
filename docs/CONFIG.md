@@ -16,9 +16,9 @@ Schemas: [`schemas/icesuite.schema.json`](../schemas/icesuite.schema.json) and
 
 ```json
 {
-  "$schema": "https://raw.githubusercontent.com/Stealthx3/icesuite-devkit/v1.1.0/schemas/icesuite.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Stealthx3/icesuite-devkit/v1.2.0/schemas/icesuite.schema.json",
   "schemaVersion": 1,
-  "devkit": "1.1.0",
+  "devkit": "1.2.0",
   "project": { "name": "audiocaps", "title": "AudioCaps", "repo": "Stealthx3/audiocaps", "kind": "library" },
   "standards": { "VM-LAB-STANDARD": "v1.2", "PROGRESS-BAR-STANDARD": "v1" },
   "lab": { "env": "lab.env", "roles": ["main", "snap"] },
