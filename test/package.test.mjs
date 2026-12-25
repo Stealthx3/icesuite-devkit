@@ -69,6 +69,21 @@ test('lab: maxGuests refuses a fourth running guest, and doctor reports the coun
   assert.equal(run(repo(), ['lab', 'up'], env).status, 0, 'no limit without machine.json');
 });
 
+test('lab: run and doctor warn when a running guest is short of disk space, and never stop', () => {
+  const d = repo();
+  const env = { STUB_EXISTS: 'lab-demo-main lab-other-main', STUB_GUEST_FREE_GB: '2' };
+  let r = run(d, ['lab', 'run', 'true'], env);
+  assert.equal(r.status, 0, r.stderr); assert.match(r.stderr, /lab-demo-main has 2 GB free inside the guest, under LAB_GUEST_FREE_GB=5/);
+  r = run(d, ['lab', 'doctor'], env);
+  assert.match(r.stdout, /warn guest lab-demo-main: 2 GB free inside, under LAB_GUEST_FREE_GB=5/);
+  assert.doesNotMatch(r.stdout, /lab-other-main: /, 'only this project\'s guests');
+  r = run(d, ['lab', 'run', 'true'], { ...env, STUB_GUEST_FREE_GB: '20' });
+  assert.doesNotMatch(r.stderr, /free inside/);
+  assert.match(run(d, ['lab', 'doctor'], { ...env, STUB_GUEST_FREE_GB: '20' }).stdout, /ok {3}guest lab-demo-main: 20 GB free inside/);
+  r = run(d, ['lab', 'run', 'true'], { ...env, LAB_GUEST_FREE_GB: '0' });
+  assert.doesNotMatch(r.stderr, /free inside/, '0 turns it off');
+});
+
 test('lab: the pool drive keeps a free-space floor; new disks get discard=unmap', () => {
   const log = (d) => fs.readFileSync(path.join(d, 'stub.log'), 'utf8');
   // Room enough: created, with discard=unmap on the disk.

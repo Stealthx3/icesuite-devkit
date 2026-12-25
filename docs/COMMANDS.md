@@ -43,6 +43,9 @@ exist, `machine.json` wins.
   This guest cap is a devkit feature, not part of the VM Lab Standard (the owner, 12 Dec): the stand-alone
   `scripts/lab.sh` has no cap.
 - `put` copies a host file or folder into the guest (from AudioCaps' copy).
+- `run` warns, and `doctor` reports, when one of this project's running guests has less than `LAB_GUEST_FREE_GB`
+  (in `lab.env`; default 5 GB, 0 turns it off) free inside, on the filesystem that holds `LAB_DEST`. It never stops
+  a command: a full guest disk otherwise shows up only as a terse apt, dpkg or cargo error deep in a build.
 - `up` keeps the pool's drive above a free-space floor (`LAB_FREE_FLOOR_GB`, default 40 GB, counting the new disk's
   `LAB_DISK_GB`) and says why when it refuses. `doctor` shows the drive's free space. New guests' disks use
   `discard=unmap`, so `fstrim` inside a guest returns space to the pool; for an older guest, run
