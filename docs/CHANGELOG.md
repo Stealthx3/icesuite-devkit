@@ -8,6 +8,13 @@ so removing one is a major version.
 
 ### Added
 
+- `machine.json` → `lab.hosts`: the lab host list icesuite-lab's `hosts` and `place` read (each host's `uri`, `pool`,
+  `memoryMb`, `gpu`, `qemuIcesuite`, `maxGuests`, `reserveMb`, `ssh`). Devkit validates it, with no unknown-key warning,
+  and maps none of it into `LAB_*` variables.
+- `lab up` placement hook: when a listed plug-in declares `place` (`icesuite.lab.place`, or `place` in
+  `lab.subcommands`), `up` calls it before creating a guest, with `--project`, `--role` and the sizes the project
+  sets, and creates the guest on the `LAB_URI` it prints. Exit 3 (no host fits) stops `up` with 3, exit 2 with 2.
+  An existing guest is started where it is; without such a plug-in nothing changes.
 - `lab run` warns, and `lab doctor` reports, when one of the project's running guests has less than
   `LAB_GUEST_FREE_GB` (`lab.env`; default 5 GB, 0 turns it off) free inside. A full guest disk used to show up only
   as a terse dpkg error deep in a build (AudioCaps 1.1.3's tarball build). It warns and never stops a command.

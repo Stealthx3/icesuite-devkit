@@ -42,6 +42,12 @@ exist, `machine.json` wins.
   without the `lab-` prefix, isn't seen: count those by hand (`virsh -c qemu:///session list`) before `up`.
   This guest cap is a devkit feature, not part of the VM Lab Standard (the owner, 12 Dec): the stand-alone
   `scripts/lab.sh` has no cap.
+- `up` asks a plug-in where to create a new guest when one offers placement (1.3.0; icesuite-lab's `place`, which
+  reads `machine.json` → `lab.hosts`). The hook runs as `node <file> <words…> --project P --role R`, plus
+  `--ram-mb` and `--disk-gb` when the project or machine sets them. Exit 0: its stdout line
+  `LAB_URI=<uri> LAB_HOST=<name>` sets where the guest is created, and `up` prints `place: <name> (<uri>)`. Exit 3:
+  no host fits; `up` stops with exit 3 after the hook's reasons on stderr. Exit 2: a usage error, `up` exits 2.
+  A guest that already exists is started where it is, without asking. With no such plug-in, `up` is unchanged.
 - `put` copies a host file or folder into the guest (from AudioCaps' copy).
 - `run` warns, and `doctor` reports, when one of this project's running guests has less than `LAB_GUEST_FREE_GB`
   (in `lab.env`; default 5 GB, 0 turns it off) free inside, on the filesystem that holds `LAB_DEST`. It never stops
@@ -204,6 +210,9 @@ Since 1.2.0 a plug-in can also extend `lab` and `audit`:
 - **`lab`:** `icesuite lab server up …` runs `node <package>/bin/labkit.mjs server up …` with the lab environment
   (machine settings, `LAB_ROOT`) and the `ICESUITE_*` variables. `lab.sh`'s own subcommands (`doctor`, `up`,
   `run` …) always stay devkit's, so a plug-in can't take them over.
+- **Placement (1.3.0):** `"lab": { …, "place": "bin/labkit.mjs labkit place" }` names the hook as a file and fixed
+  words; a plug-in that lists `place` in `lab.subcommands` and has no `lab.place` gets `<lab.run> place`. `lab up`
+  calls the first listed plug-in's hook before creating a guest (see `lab` above) with the `ICESUITE_*` variables.
 - **`audit`:** `icesuite audit` runs the command once for the machine, for every installed plug-in that an audited
   repository lists. The command prints `{"findings": [{"level": "fail|warn|note|ok", "id", "where", "text"}]}` on
   stdout. Its findings join the report under the check `plugin:<name>`, and a `fail` fails the audit. Output it

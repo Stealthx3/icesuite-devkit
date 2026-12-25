@@ -30,6 +30,26 @@
         "maxGuests": { "type": "integer", "minimum": 1, "description": "LAB_MAX_GUESTS: lab-* guests allowed to run at once on this host, across all projects. lab up refuses beyond it." },
         "freeFloorGb": { "type": "integer", "minimum": 0, "description": "LAB_FREE_FLOOR_GB: free space in GB the pool's drive keeps; lab up refuses to create or start a guest that would leave less. Default 40; 0 turns the check off." },
         "maxGuestsIgnore": { "type": "array", "items": { "type": "string", "pattern": "^[A-Za-z0-9._*?-]+$" }, "description": "LAB_MAX_GUESTS_IGNORE: guest-name patterns (shell globs, e.g. lab-ti-*) that don't count toward maxGuests: other projects' guests on a shared host. Default: none." },
+        "hosts": {
+          "type": "object",
+          "description": "The lab hosts by short name, for icesuite-lab's labkit (hosts, place). Devkit only validates them and maps none into LAB_* variables: labkit reads machine.json itself. Without lab.hosts this machine is the one host, on lab.uri. Copied from icesuite-lab schemas/hosts.schema.json.",
+          "propertyNames": {"pattern": "^[a-z0-9][a-z0-9-]*$"},
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["uri"],
+            "properties": {
+              "uri": {"type": "string", "pattern": "^[a-z+]+://", "description": "libvirt URI of the host: qemu:///system for this machine, qemu+ssh://USER@HOST/system for another"},
+              "pool": {"type": "string", "minLength": 1, "description": "the storage pool there for lab disks (default lab.pool, else VMDisks)"},
+              "memoryMb": {"type": "integer", "minimum": 1, "description": "the host's memory as listed; `hosts` reads the real total and free memory from libvirt"},
+              "gpu": {"type": "boolean", "description": "the host has a GPU guests may use (`place --needs gpu`)"},
+              "qemuIcesuite": {"type": "boolean", "description": "the host has the IceSuite QEMU package; `hosts` and `place` probe it (qemu check) where they can and say when the probe disagrees"},
+              "maxGuests": {"type": "integer", "minimum": 1, "description": "IceSuite guests allowed at once there (default lab.maxGuests, else 3)"},
+              "reserveMb": {"type": "integer", "minimum": 0, "description": "memory kept for the host itself when placing (default lab.hostReserveMb, else 4096)"},
+              "ssh": {"type": "string", "minLength": 1, "description": "ssh destination (USER@HOST or an ssh config alias) for probing the IceSuite QEMU on a remote host, with a key and no prompt"}
+            }
+          }
+        },
         "bases": {
           "type": "object",
           "description": "Named base volumes in the pool, so lab.env can say LAB_BASE=<name> instead of a file name.",

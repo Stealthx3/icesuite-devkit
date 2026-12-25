@@ -184,6 +184,88 @@ test('plug-ins: unknown lab subcommands go to the plug-in that declares them; bu
   assert.doesNotMatch(r.stdout, /^labx/m, 'only a listed plug-in is used');
 });
 
+test('machine.json lab.hosts (labkit\'s host list) is validated, with no unknown-key warning', () => {
+  const hosts = { local: { uri: 'qemu:///system', pool: 'VMDisks', maxGuests: 3, reserveMb: 4096 },
+    'spare-1': { uri: 'qemu+ssh://spare-1/system', memoryMb: 32768, gpu: true, qemuIcesuite: true, ssh: 'spare-1' } };
+  let r = run(repo({ machine: { lab: { hosts } } }), ['doctor']);
+  assert.equal(r.status, 0, r.stdout + r.stderr); assert.doesNotMatch(r.stdout, /unknown key/);
+  for (const [bad, why] of [
+    [{ Bad_Name: { uri: 'qemu:///system' } }, /\/lab\/hosts\/Bad_Name: key "Bad_Name" must match/],
+    [{ h: { pool: 'p' } }, /\/lab\/hosts\/h: missing required "uri"/],
+    [{ h: { uri: 'system' } }, /\/lab\/hosts\/h\/uri: must match/],
+    [{ h: { uri: 'qemu:///system', maxGuests: 0, reserveMb: -1, gpu: 'yes' } }, /maxGuests: must be >= 1[\s\S]*reserveMb: must be >= 0[\s\S]*gpu: must be boolean/],
+  ]) {
+    r = run(repo({ machine: { lab: { hosts: bad } } }), ['doctor']);
+    assert.equal(r.status, 1, JSON.stringify(bad)); assert.match(r.stdout, why);
+  }
+  r = run(repo({ machine: { lab: { hosts: { h: { uri: 'qemu:///system', cpus: 4 } } } } }), ['doctor']);
+  assert.equal(r.status, 0, 'a host key from a newer labkit is a warning, like every unknown machine.json key');
+  assert.match(r.stdout, /! machine\.json: \/lab\/hosts\/h\/cpus: unknown key "cpus"/);
+  r = run(repo({ machine: { lab: { hosts } } }), ['lab', 'doctor']);
+  assert.doesNotMatch(r.stdout + r.stderr, /LAB_HOSTS|spare-1/, 'hosts are not mapped into the lab environment');
+});
+
+/** A plug-in whose placement hook logs its arguments and answers as $PLACE_EXIT says. */
+function placePlugin(meta) {
+  const p = tmp(); const pkg = path.join(p, 'icesuite-labp');
+  fs.mkdirSync(path.join(pkg, 'bin'), { recursive: true });
+  fs.writeFileSync(path.join(pkg, 'package.json'), JSON.stringify({ name: 'icesuite-labp', version: '0.1.0', icesuite: meta }));
+  fs.writeFileSync(path.join(pkg, 'bin/labp.mjs'), `import fs from 'node:fs';
+fs.appendFileSync(process.env.PLACE_LOG, process.argv.slice(2).join(' ') + ' root=' + process.env.ICESUITE_ROOT + '\\n');
+const code = Number(process.env.PLACE_EXIT || 0);
+if (code === 0) console.log(process.env.PLACE_OUT ?? 'LAB_URI=qemu+ssh://spare-1/system LAB_HOST=spare-1');
+else console.error('spare-1: 2 GB free, wants 4; local: at its cap');
+process.exit(code);`);
+  return p;
+}
+
+test('lab up: a plug-in\'s placement hook picks the host before a new guest is created', () => {
+  const p = placePlugin({ commands: { labp: 'bin/labp.mjs' }, lab: { run: 'bin/labp.mjs', subcommands: ['hosts', 'place'] } });
+  const d = repo({ manifest: { plugins: { 'icesuite-labp': '0.1.0' } } });
+  const log = path.join(d, 'place.log'); const env = { ICESUITE_PLUGIN_PATH: p, PLACE_LOG: log };
+  let r = run(d, ['lab', 'up', 'build'], env);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.equal(fs.readFileSync(log, 'utf8'), `place --project demo --role build --ram-mb 1 root=${d}\n`, 'subcommand, project, role; only the sizes the project gave');
+  assert.match(r.stdout, /^place: spare-1 \(qemu\+ssh:\/\/spare-1\/system\)$/m);
+  const stub = fs.readFileSync(path.join(d, 'stub.log'), 'utf8');
+  assert.match(stub, /^virt-install --connect qemu\+ssh:\/\/spare-1\/system --name lab-demo-build /m, 'the guest is created on the placed host');
+  assert.match(stub, /^virsh -q -c qemu\+ssh:\/\/spare-1\/system vol-create-as /m);
+
+  fs.appendFileSync(path.join(d, 'lab.env'), 'LAB_DISK_GB=30\n'); fs.rmSync(log);
+  run(d, ['lab', 'up'], env);
+  assert.match(fs.readFileSync(log, 'utf8'), /^place --project demo --role main --ram-mb 1 --disk-gb 30 /);
+
+  fs.rmSync(log);
+  r = run(d, ['lab', 'up'], { ...env, STUB_EXISTS: 'lab-demo-main' });
+  assert.equal(r.status, 0, r.stderr); assert.equal(fs.existsSync(log), false, 'an existing guest is started where it is, without placement');
+
+  fs.rmSync(path.join(d, 'stub.log'));
+  r = run(d, ['lab', 'up'], { ...env, PLACE_EXIT: '3' });
+  assert.equal(r.status, 3); assert.match(r.stderr, /spare-1: 2 GB free/); assert.match(r.stderr, /no lab host fits lab-demo-main \(icesuite-labp place/);
+  assert.doesNotMatch(fs.readFileSync(path.join(d, 'stub.log'), 'utf8'), /virt-install --connect|vol-create-as/, 'nothing is created');
+  r = run(d, ['lab', 'up'], { ...env, PLACE_EXIT: '2' });
+  assert.equal(r.status, 2); assert.match(r.stderr, /icesuite-labp place reported a usage error/);
+  r = run(d, ['lab', 'up'], { ...env, PLACE_EXIT: '7' });
+  assert.equal(r.status, 1); assert.match(r.stderr, /icesuite-labp place failed \(exit 7\)/);
+  r = run(d, ['lab', 'up'], { ...env, PLACE_OUT: 'LAB_HOST=spare-1' });
+  assert.equal(r.status, 1); assert.match(r.stderr, /printed no LAB_URI=/);
+});
+
+test('lab up: an explicit lab.place declaration is used; without one, lab up is unchanged', () => {
+  const p = placePlugin({ commands: { labkit: 'bin/labp.mjs' }, lab: { run: 'bin/labp.mjs', subcommands: ['hosts'], place: 'bin/labp.mjs labkit place' } });
+  const d = repo({ manifest: { plugins: { 'icesuite-labp': '0.1.0' } } });
+  const log = path.join(d, 'place.log'); const env = { ICESUITE_PLUGIN_PATH: p, PLACE_LOG: log };
+  assert.equal(run(d, ['lab', 'up'], env).status, 0);
+  assert.match(fs.readFileSync(log, 'utf8'), /^labkit place --project demo --role main /);
+
+  const q = placePlugin({ lab: { run: 'bin/labp.mjs', subcommands: ['hosts'] } });
+  const e = repo({ manifest: { plugins: { 'icesuite-labp': '0.1.0' } } });
+  const r = run(e, ['lab', 'up'], { ICESUITE_PLUGIN_PATH: q, PLACE_LOG: path.join(e, 'place.log') });
+  assert.equal(r.status, 0, r.stderr); assert.equal(fs.existsSync(path.join(e, 'place.log')), false);
+  assert.doesNotMatch(r.stdout, /^place:/m);
+  assert.match(fs.readFileSync(path.join(e, 'stub.log'), 'utf8'), /^virt-install --connect qemu:\/\/\/system /m, 'LAB_URI as before');
+});
+
 test('plug-ins: a repository that is itself an unseen plug-in gets a hint, not just help', () => {
   const d = repo({ manifest: { plugins: { 'icesuite-selfx': '0.1.0' } } });
   fs.mkdirSync(path.join(d, 'bin'));
