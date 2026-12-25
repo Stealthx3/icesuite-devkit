@@ -114,6 +114,26 @@ check_space() { # NEED_GB WHAT
   (( free - need >= floor )) || die "space: refusing $what: the drive under pool $LAB_POOL ($path) has ${free} GB free, $what may need ${need} GB, and the floor is ${floor} GB (LAB_FREE_FLOOR_GB). Free space first."
 }
 
+# icesuite: free space inside a guest. A full guest disk otherwise shows up only as a terse apt, dpkg or cargo
+# error deep in a build. LAB_GUEST_FREE_GB (lab.env; default 5, 0 turns it off) is the least `run` and `doctor` accept.
+guest_free_gb() { # NAME — GB free on the filesystem holding LAB_DEST, or nothing when it can't be read
+  local n="$1" q; q="$(printf %q "df -B1G --output=avail $LAB_DEST 2>/dev/null || df -B1G --output=avail / 2>/dev/null")"
+  if [ "$LAB_KIND" = lxc ]; then
+    sudo -n virsh -c lxc:/// lxc-enter-namespace "$n" --noseclabel /bin/bash -c "bash -c $q" 2>/dev/null
+  else
+    local ip; ip="$(V domifaddr "$n" --source lease 2>/dev/null | awk '/ipv4/ {split($4,a,"/"); print a[1]; exit}')"
+    [ -n "$ip" ] && ssh "${SSH_OPTS[@]}" "$LAB_USER@$ip" "bash -c $q" 2>/dev/null
+  fi | tail -1 | tr -d ' G'
+}
+
+check_guest_space() { # NAME — warns (never stops) when the guest is under LAB_GUEST_FREE_GB free
+  local floor="${LAB_GUEST_FREE_GB:-5}" free
+  (( floor > 0 )) || return 0
+  free="$(guest_free_gb "$1")"
+  [[ "$free" =~ ^[0-9]+$ ]] || return 0
+  (( free >= floor )) || echo "lab: warning: $1 has ${free} GB free inside the guest, under LAB_GUEST_FREE_GB=${floor}: builds may fail on a full disk. Free space in the guest first (build output, caches)." >&2
+}
+
 check_ram() {
   local avail; avail="$(awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo)"
   (( avail - LAB_RAM_MB >= LAB_HOST_RESERVE_MB )) || \
@@ -209,6 +229,17 @@ cmd_doctor() {
         || wa "pool drive: ${pf} GB free, under the ${LAB_FREE_FLOOR_GB:-40} GB floor: up will refuse"
     fi
   fi
+  if (( ${LAB_GUEST_FREE_GB:-5} > 0 )); then # icesuite: free space inside this project's running guests
+    local g gf
+    while read -r g; do
+      [[ "$g" == "lab-${LAB_PROJECT}-"* ]] || continue
+      gf="$(guest_free_gb "$g")"
+      if [[ "$gf" =~ ^[0-9]+$ ]]; then
+        (( gf >= ${LAB_GUEST_FREE_GB:-5} )) && ok "guest $g: ${gf} GB free inside" \
+          || wa "guest $g: ${gf} GB free inside, under LAB_GUEST_FREE_GB=${LAB_GUEST_FREE_GB:-5}: builds may fail"
+      else wa "guest $g: can't read its free space"; fi
+    done < <(V list --name --state-running 2>/dev/null)
+  fi
   [ "$LAB_POOL" = default ] && no "LAB_POOL=default: lab disks belong in the VMDisks pool (§4)"
   if [ "$LAB_KIND" = vm ]; then
     [ -n "$LAB_BASE_VOL" ] && virsh -q -c "$LAB_URI" vol-info --pool "$LAB_POOL" "$LAB_BASE_VOL" >/dev/null 2>&1 \
@@ -275,7 +306,7 @@ cmd_push() {
 }
 
 cmd_exec() { parse_role "$@"; local n; n="$(name_of "$ROLE")"; guard "$n"; gexec "$n" "cd '$LAB_DEST' && ${ARGS[*]}"; }
-cmd_run()  { parse_role "$@"; cmd_push "$ROLE"; local n; n="$(name_of "$ROLE")"; gexec "$n" "cd '$LAB_DEST' && ${ARGS[*]}"; }
+cmd_run()  { parse_role "$@"; local n; n="$(name_of "$ROLE")"; (( ${LAB_GUEST_FREE_GB:-5} > 0 )) && [ "$(state "$n")" = running ] && check_guest_space "$n"; cmd_push "$ROLE"; gexec "$n" "cd '$LAB_DEST' && ${ARGS[*]}"; }
 
 cmd_pull() {
   local src="${1:?guest path}" dst="${2:?host dir}" n; n="$(name_of "${3:-main}")"; guard "$n"

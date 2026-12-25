@@ -31,8 +31,8 @@ function run(script, proj, args, extraEnv = {}) {
   const log = path.join(proj, `stub-${path.basename(script)}-${args.join('_').replace(/\W/g, '')}.log`);
   fs.writeFileSync(log, '');
   let file = script; const env = {
-    // The free-space floor is devkit's own addition (tools/ORIGINS.md): off here, so old and new compare alike.
-    PATH: `${STUBS}:/usr/bin:/bin`, HOME: proj, STUB_LOG: log, LANG: 'C', LAB_FREE_FLOOR_GB: '0', ...extraEnv,
+    // The free-space floor and guest-space check are devkit's own additions (tools/ORIGINS.md): off here, so old and new compare alike.
+    PATH: `${STUBS}:/usr/bin:/bin`, HOME: proj, STUB_LOG: log, LANG: 'C', LAB_FREE_FLOOR_GB: '0', LAB_GUEST_FREE_GB: '0', ...extraEnv,
   };
   if (script === NEW) env.LAB_ROOT = proj;
   else { file = path.join(proj, 'scripts', 'lab.sh'); fs.copyFileSync(script, file); fs.chmodSync(file, 0o755); }

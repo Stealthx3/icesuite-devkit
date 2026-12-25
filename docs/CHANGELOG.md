@@ -6,6 +6,12 @@ so removing one is a major version.
 
 ## [Unreleased]
 
+### Added
+
+- `lab run` warns, and `lab doctor` reports, when one of the project's running guests has less than
+  `LAB_GUEST_FREE_GB` (`lab.env`; default 5 GB, 0 turns it off) free inside. A full guest disk used to show up only
+  as a terse dpkg error deep in a build (AudioCaps 1.1.3's tarball build). It warns and never stops a command.
+
 ### Changed
 - `tools/pii-scan.mjs` is the PII Redaction Standard v1.1 script, verbatim again: ai-assets took devkit 1.2.0's
   common-word fix into the standard. Only the version strings change (`VERSION` is now `v1.1`). The standard is
