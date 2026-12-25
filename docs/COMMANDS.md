@@ -28,6 +28,7 @@ icesuite lab exec [-r role] 'cmd'        # run without pushing
 icesuite lab push [role] | pull GUEST_PATH HOST_DIR [role] | put HOST_PATH GUEST_DIR [role]
 icesuite lab snap NAME [role] | revert NAME [role] | snaps [role]
 icesuite lab ip [role] | ssh [role] | view [role] | down [role] | destroy ROLE | list
+icesuite lab hook [role]                 # rewrite the guest's live-console hook (guests made before devkit's fix)
 ```
 
 Reads the project's `lab.env` (or the file `.icesuite.json` → `lab.env` names; `LAB_ENV=lab.lxc.env` picks
@@ -49,6 +50,9 @@ exist, `machine.json` wins.
   no host fits; `up` stops with exit 3 after the hook's reasons on stderr. Exit 2: a usage error, `up` exits 2.
   A guest that already exists is started where it is, without asking. With no such plug-in, `up` is unchanged.
 - `put` copies a host file or folder into the guest (from AudioCaps' copy).
+- `hook` rewrites `/etc/profile.d/zz-lab-console.sh` in a running guest. The hook starts the live feed only in
+  interactive text logins (VM Lab Standard v1.6); guests made before that keep a hook that also caught a display
+  manager's login shell on tty1 and hung the desktop.
 - `run` warns, and `doctor` reports, when one of this project's running guests has less than `LAB_GUEST_FREE_GB`
   (in `lab.env`; default 5 GB, 0 turns it off) free inside, on the filesystem that holds `LAB_DEST`. It never stops
   a command: a full guest disk otherwise shows up only as a terse apt, dpkg or cargo error deep in a build.

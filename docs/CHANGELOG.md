@@ -6,7 +6,17 @@ so removing one is a major version.
 
 ## [Unreleased]
 
+### Fixed
+
+- `lab`: the guest's live-console hook (`/etc/profile.d/zz-lab-console.sh`) started the feed (`tail -F`) in every
+  login shell of the lab user on tty1, including a display manager's session wrapper, so a graphical login
+  (autologin above all) hung on a black screen. It now runs only in interactive text logins (`XDG_SESSION_TYPE`
+  unset or `tty`). From VM Lab Standard v1.6.
+
 ### Added
+
+- `lab hook [role]` rewrites that hook in a running guest made before the fix; reboot the guest if a desktop login
+  is stuck. New guests get the fixed hook from cloud-init.
 
 - `machine.json` → `lab.hosts`: the lab host list icesuite-lab's `hosts` and `place` read (each host's `uri`, `pool`,
   `memoryMb`, `gpu`, `qemuIcesuite`, `maxGuests`, `reserveMb`, `ssh`). Devkit validates it, with no unknown-key warning,
