@@ -33,6 +33,8 @@ if [ -n "${LAB_BASE:-}" ]; then
   [[ " ${LAB_BASES:-} " == *" $LAB_BASE="* ]] || { echo "lab: LAB_BASE=$LAB_BASE is not a base named in LAB_BASES (machine.env, or machine.json → lab.bases)" >&2; exit 2; }
 fi
 
+# What the project or machine gave, before defaults fill in (the placement hook is told only those).
+_ram_given="${LAB_RAM_MB:-}"; _disk_given="${LAB_DISK_GB:-}"
 : "${LAB_PROJECT:?}" "${LAB_URI:=qemu:///system}" "${LAB_KIND:=vm}" "${LAB_NET:=default}"
 : "${LAB_POOL:=VMDisks}" "${LAB_BASE_VOL:=}" "${LAB_OS_VARIANT:=debian12}" "${LAB_VCPUS:=2}"
 : "${LAB_RAM_MB:=4096}" "${LAB_DISK_GB:=20}" "${LAB_USER:=lab}" "${LAB_SSH_KEY:=$HOME/.ssh/id_ed25519.pub}"
@@ -255,6 +257,28 @@ cmd_doctor() {
   [ $bad -eq 0 ] && echo "doctor: OK" || { echo "doctor: FAILED"; exit 1; }
 }
 
+# Placement (icesuite 1.3.0): when a plug-in offers it, `icesuite lab` sets LAB_PLACE_SCRIPT (and LAB_PLACE_NODE,
+# LAB_PLACE_ARGS, LAB_PLACE_FROM). Before a new guest is created the hook picks the host: exit 0 prints
+# "LAB_URI=<uri> LAB_HOST=<name>", 3 means no host fits (its stderr says why), 2 a usage error. Unset: no change.
+place_guest() {
+  [ -n "${LAB_PLACE_SCRIPT:-}" ] || return 0
+  local who="${LAB_PLACE_FROM:-plug-in} place" a=(--project "$LAB_PROJECT" --role "$1") out rc=0 uri="" host="" w
+  [ -n "$_ram_given" ] && a+=(--ram-mb "$LAB_RAM_MB")
+  [ -n "$_disk_given" ] && a+=(--disk-gb "$LAB_DISK_GB")
+  # shellcheck disable=SC2086 # LAB_PLACE_ARGS is fixed words from the plug-in's declaration
+  out="$("${LAB_PLACE_NODE:-node}" "$LAB_PLACE_SCRIPT" ${LAB_PLACE_ARGS:-} "${a[@]}")" || rc=$?
+  case $rc in
+    0) ;;
+    3) echo "lab: no lab host fits $(name_of "$1") ($who; its reasons are above)" >&2; exit 3 ;;
+    2) echo "lab: $who reported a usage error" >&2; exit 2 ;;
+    *) die "$who failed (exit $rc)" ;;
+  esac
+  for w in $out; do case "$w" in LAB_URI=*) uri="${w#LAB_URI=}" ;; LAB_HOST=*) host="${w#LAB_HOST=}" ;; esac; done
+  [ -n "$uri" ] || die "$who printed no LAB_URI=… on stdout"
+  LAB_URI="$uri"; URI="$uri"; LAB_HOST="$host"; export LAB_URI LAB_HOST
+  echo "place: ${host:-?} ($uri)"
+}
+
 cmd_up() {
   local role="${1:-main}" n; n="$(name_of "$role")"; guard "$n"
   local meta="title=lab $LAB_PROJECT ($role),description=lab:$LAB_PROJECT"
@@ -265,6 +289,7 @@ cmd_up() {
     else echo "up: $n running (lxc)"; fi
     return 0
   fi
+  [ "$LAB_KIND" = lxc ] || place_guest "$role"
   check_guests
   check_ram
   [ "$LAB_KIND" = lxc ] || check_space "$LAB_DISK_GB" "creating $n"
