@@ -111,13 +111,30 @@ test('lab put: new = AudioCaps copies (master has no put)', () => {
   assert.equal(run(OLD.master, proj, args, env).status, 2, 'master prints usage for put');
 });
 
-test('lab usage: only the header text differs (names icesuite lab and put)', () => {
+test('lab usage: only the header text and the hook line differ (names icesuite lab, put and hook)', () => {
   const proj = project(ENV('VMDisks'));
   const n = run(NEW, proj, ['nope']), o = run(OLD.audiocapsLocal, proj, ['nope']);
   assert.equal(n.status, 2); assert.equal(o.status, 2);
-  assert.match(n.out, /icesuite lab/);
-  const strip = (s) => s.split('\n').slice(2).join('\n');
+  assert.match(n.out, /icesuite lab/); assert.match(n.out, /^# {3}hook \[role\]/m);
+  // The old copies also printed `set -euo pipefail` (usage ran to line 12); the new usage ends with the hook line.
+  const strip = (s) => s.split('\n').slice(2).filter((l) => !/^# {3}hook |^set -euo pipefail$/.test(l)).join('\n');
   assert.equal(strip(n.out), strip(o.out));
+});
+
+test('lab hook: writes the console hook into the running guest, for interactive text logins only', () => {
+  const proj = project(ENV('VMDisks'));
+  const r = run(NEW, proj, ['hook'], { STUB_EXISTS: 'lab-demo-main' });
+  assert.equal(r.status, 0, r.err);
+  assert.match(r.calls, /^ssh .*lab@198\.51\.100\.7 .*sudo\\ -n\\ tee\\ \/etc\/profile\.d\/zz-lab-console\.sh/m);
+  assert.match(r.out, /hook: lab-demo-main updated/);
+  const stopped = run(NEW, proj, ['hook'], { STUB_EXISTS: 'lab-demo-main', STUB_STATE: 'shut off' });
+  assert.equal(stopped.status, 1); assert.match(stopped.err, /not running/);
+});
+
+test('lab up: the console hook skips desktop logins (XDG_SESSION_TYPE) and non-interactive shells', () => {
+  const src = fs.readFileSync(NEW, 'utf8');
+  assert.match(src, /case "\$-:\$\(tty 2>\/dev\/null\)" in\n {8}\*i\*:\/dev\/tty1\|\*i\*:\/dev\/ttyS0\)/);
+  assert.match(src, /if \[ "\$\{XDG_SESSION_TYPE:-tty\}" = tty \] && \[ "\$\(id -un\)" = "@USER@" \]/);
 });
 
 test('lab: LAB_ROOT selects the project; without it the script\'s parent folder is used', () => {
