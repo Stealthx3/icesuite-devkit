@@ -117,7 +117,7 @@ test('lab usage: only the header text and the hook line differ (names icesuite l
   assert.equal(n.status, 2); assert.equal(o.status, 2);
   assert.match(n.out, /icesuite lab/); assert.match(n.out, /^# {3}hook \[role\]/m);
   // The old copies also printed `set -euo pipefail` (usage ran to line 12); the new usage ends with the hook line.
-  const strip = (s) => s.split('\n').slice(2).filter((l) => !/^# {3}hook |^set -euo pipefail$/.test(l)).join('\n');
+  const strip = (s) => s.split('\n').slice(2).filter((l) => !/^# {3}hook |^set -euo pipefail$/.test(l)).join('\n').trimEnd();
   assert.equal(strip(n.out), strip(o.out));
 });
 
@@ -125,7 +125,8 @@ test('lab hook: writes the console hook into the running guest, for interactive 
   const proj = project(ENV('VMDisks'));
   const r = run(NEW, proj, ['hook'], { STUB_EXISTS: 'lab-demo-main' });
   assert.equal(r.status, 0, r.err);
-  assert.match(r.calls, /^ssh .*lab@198\.51\.100\.7 .*sudo\\ -n\\ tee\\ \/etc\/profile\.d\/zz-lab-console\.sh/m);
+  // gexec quotes the command twice (printf %q, then lab-run's bash -c), so match the words, not the escapes.
+  assert.match(r.calls, /^ssh .*lab@198\.51\.100\.7 .*sudo\\+ -n\\+ tee\\+ \/etc\/profile\.d\/zz-lab-console\.sh/m);
   assert.match(r.out, /hook: lab-demo-main updated/);
   const stopped = run(NEW, proj, ['hook'], { STUB_EXISTS: 'lab-demo-main', STUB_STATE: 'shut off' });
   assert.equal(stopped.status, 1); assert.match(stopped.err, /not running/);
@@ -135,6 +136,30 @@ test('lab up: the console hook skips desktop logins (XDG_SESSION_TYPE) and non-i
   const src = fs.readFileSync(NEW, 'utf8');
   assert.match(src, /case "\$-:\$\(tty 2>\/dev\/null\)" in\n {8}\*i\*:\/dev\/tty1\|\*i\*:\/dev\/ttyS0\)/);
   assert.match(src, /if \[ "\$\{XDG_SESSION_TYPE:-tty\}" = tty \] && \[ "\$\(id -un\)" = "@USER@" \]/);
+});
+
+test('lab up: the console hook, run as a login shell, feeds text logins and leaves desktop sessions alone', () => {
+  // The hook text from user_data, as cloud-init writes it, run under fake tty/id/tail/clear.
+  const src = fs.readFileSync(NEW, 'utf8');
+  const body = src.split('\n').reduce((acc, l) => {
+    if (l === '  - path: /etc/profile.d/zz-lab-console.sh') acc.f = true;
+    else if (acc.f && l === '    content: |') acc.c = true;
+    else if (acc.c && !acc.done && l.startsWith('      ')) acc.lines.push(l.slice(6));
+    else if (acc.c) acc.done = true;
+    return acc;
+  }, { lines: [] }).lines.join('\n').replace(/@USER@/g, 'lab').replace(/@NAME@/g, 'lab-demo-main');
+  assert.match(body, /tail -n 200 -F/);
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'lab-hook-'));
+  const fake = { tty: 'echo "${FAKE_TTY:-/dev/tty1}"', id: 'echo lab', tail: 'echo FEED', clear: 'true' };
+  for (const [n, b] of Object.entries(fake)) { fs.writeFileSync(path.join(d, n), `#!/bin/sh\n${b}\n`); fs.chmodSync(path.join(d, n), 0o755); }
+  fs.writeFileSync(path.join(d, 'hook.sh'), body);
+  const shell = (flags, env) => spawnSync('bash', [...flags, '-c', `. ${d}/hook.sh; echo DONE`], { encoding: 'utf8', env: { PATH: `${d}:/usr/bin:/bin`, HOME: d, ...env } }).stdout;
+  assert.match(shell(['-i'], {}), /FEED/, 'a text login on tty1 gets the feed');
+  assert.match(shell(['-i'], { XDG_SESSION_TYPE: 'tty', FAKE_TTY: '/dev/ttyS0' }), /FEED/, 'the serial console too');
+  for (const t of ['wayland', 'x11']) assert.doesNotMatch(shell(['-i'], { XDG_SESSION_TYPE: t }), /FEED/, `a ${t} session wrapper is left alone`);
+  assert.doesNotMatch(shell([], {}), /FEED/, 'a non-interactive shell is left alone');
+  assert.doesNotMatch(shell(['-i'], { FAKE_TTY: '/dev/pts/0' }), /FEED/, 'an ssh or terminal shell is left alone');
+  assert.doesNotMatch(shell(['-i'], { LAB_CONSOLE_SHELL: '1' }), /FEED/, 'the shell after Ctrl-C is left alone');
 });
 
 test('lab: LAB_ROOT selects the project; without it the script\'s parent folder is used', () => {
