@@ -1,4 +1,4 @@
-# VM Lab Standard (v1.4)
+# VM Lab Standard (v1.6)
 
 > **Instruction to Claude:** If this file is in a project, **all building, running and testing of project
 > code happens inside a lab guest (KVM VM or LXC container) managed by the host's libvirt**, never
@@ -222,6 +222,24 @@ Commit `lab.env`. It contains no secrets.
 - Tests that mutate system state (installers, migrations, service setup) **start from a revert** every
   time so results are reproducible.
 
+**Long unattended runs** (a recording, soak or load test left running past the session):
+- **Checks run from a host timer, never only from a Claude session.** Session cron jobs, reminders and
+  helpers in `/tmp` die with a Claude restart or a host reboot. Install a systemd **user** timer
+  (`systemctl --user`, no sudo) that runs the project's check script, writes a status file in an ignored
+  output folder, sends a desktop notification on a problem, and **removes itself after the run's end time**.
+  Use `OnCalendar=` with `Persistent=true` plus `OnStartupSec=`, so a check runs soon after every boot. Tell
+  the user the timer's name. If lingering is off (`loginctl show-user $USER -p Linger`), say that after a
+  reboot it runs only once they sign in; turning lingering on is the user's call.
+- **One settings file per run.** The end time, roles and check interval live in one file in the repo's
+  ignored area (with a committed `.example`), copied unchanged into each guest that needs it. Every launcher
+  and the check read that file; no launcher holds its own copy of a value. The check flags a guest copy that
+  differs from the host's, and any extra launcher.
+- **Before it starts:** resource use (CPU, memory) measured on every supported platform, not only one.
+- **Surviving a host reboot:** guests needed by the run get libvirt autostart only with the user's OK, and
+  lose it when the run ends. Record both in `docs/LAB.md`.
+- **Status answers come from a fresh check** (`virsh list`, the check script), never from memory of what
+  was started.
+
 **Multiple guests** (e.g. client/server, multi-distro matrix): `scripts/lab.sh up <role>` for each
 role (`lab-<project>-server`, `lab-<project>-db`). Guests on the same libvirt network reach each other by
 IP (`scripts/lab.sh ip <role>`). Record every role in `docs/LAB.md`.
@@ -249,6 +267,11 @@ The user must be able to open virt-manager at any time and see what Claude is do
   `[exit N]` to that log. The user sees each command and its output as it runs.
 - **Ctrl-C** on the console drops to a normal shell in the guest for poking around; log out
   (`exit` / Ctrl-D) and the feed comes back.
+- The feed starts only in an **interactive text login** (`XDG_SESSION_TYPE` unset or `tty`). A display
+  manager's session wrapper (SDDM's `wayland-session`, `gnome-session`, Plasma's startup) is also a
+  login shell of `LAB_USER`, sometimes on `tty1`; before v1.6 the feed caught it and the desktop never
+  started (black screen). On a guest with a desktop the feed stays on the serial console, and on `tty1`
+  whenever no display manager holds it.
 - `scripts/lab.sh view [role]` opens that guest's console window. With `LAB_AUTO_VIEW=1` (default) `up`
   does this automatically, so the user can watch first boot and provisioning. It needs a graphical
   session on the host; if none is available it says so and carries on.
@@ -292,7 +315,7 @@ The user must be able to open virt-manager at any time and see what Claude is do
 
 ```markdown
 # Lab — <project>
-_Standard: VM-LAB-STANDARD v1.4 · Created <YYYY-MM-DD>_
+_Standard: VM-LAB-STANDARD v1.6 · Created <YYYY-MM-DD>_
 
 ## Host (from lab.sh doctor)
 - libvirt <ver>, virt-install <ver>, virt-manager: yes/no, KVM: yes, LXC driver: yes/no
@@ -329,8 +352,8 @@ _Standard: VM-LAB-STANDARD v1.4 · Created <YYYY-MM-DD>_
 
 ```bash
 #!/usr/bin/env bash
-# lab.sh — VM Lab Standard v1.4. Manage libvirt lab guests for this project.
-# Usage: scripts/lab.sh <doctor|up|view|ip|ssh|exec|push|run|pull|snap|revert|snaps|down|destroy|list> [args]
+# lab.sh — VM Lab Standard v1.6. Manage libvirt lab guests for this project.
+# Usage: scripts/lab.sh <doctor|up|view|ip|ssh|exec|push|run|pull|snap|revert|snaps|down|destroy|list|hook> [args]
 #   up [role]            create/start lab-<project>-<role> (default role: main)
 #   view [role]          open the guest's console in Virtual Machine Manager
 #   exec [-r role] CMD   run CMD in guest (in $LAB_DEST), mirrored to the live console
@@ -338,6 +361,7 @@ _Standard: VM-LAB-STANDARD v1.4 · Created <YYYY-MM-DD>_
 #   push [role] / pull GUEST_PATH HOST_DIR [role]
 #   snap NAME [role] / revert NAME [role] / snaps [role]
 #   down [role] / destroy role / list
+#   hook [role]          rewrite the guest's live-console hook (guests made before v1.6)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -462,9 +486,11 @@ write_files:
   - path: /etc/profile.d/zz-lab-console.sh
     content: |
       # Live feed of lab commands on the virt-manager console. Ctrl-C for a shell.
-      case "$(tty 2>/dev/null)" in
-        /dev/tty1|/dev/ttyS0)
-          if [ "$(id -un)" = "@USER@" ] && [ -z "${LAB_CONSOLE_SHELL:-}" ]; then
+      # Interactive text logins only: a display manager's session wrapper is a login shell
+      # on tty1 too (XDG_SESSION_TYPE=x11/wayland), and the feed would hold its desktop back.
+      case "$-:$(tty 2>/dev/null)" in
+        *i*:/dev/tty1|*i*:/dev/ttyS0)
+          if [ "${XDG_SESSION_TYPE:-tty}" = tty ] && [ "$(id -un)" = "@USER@" ] && [ -z "${LAB_CONSOLE_SHELL:-}" ]; then
             export LAB_CONSOLE_SHELL=1
             clear
             echo "== @NAME@ : live log of lab commands (Ctrl-C for a shell) =="
@@ -598,10 +624,22 @@ cmd_destroy() {
 
 cmd_list() { V list --all | awk '$2 ~ /^lab-/'; }
 
+cmd_hook() { # rewrite the guest's live-console hook from user_data (guests made before v1.6 hang a desktop login)
+  local n; n="$(name_of "${1:-main}")"; guard "$n"
+  [ "$(state "$n")" = running ] || die "$n is not running (lab.sh up ${1:-main})"
+  local h; h="$(user_data "$n" | awk '$0 == "  - path: /etc/profile.d/zz-lab-console.sh" {f = 1; next}
+    f && /^    content: \|$/ {c = 1; next}
+    c && /^      / {print substr($0, 7); next}
+    c {exit}')"
+  [ -n "$h" ] || die "hook: console hook not found in user_data"
+  gexec "$n" "sudo -n tee /etc/profile.d/zz-lab-console.sh >/dev/null" <<<"$h"
+  echo "hook: $n updated; it applies from the next login (reboot the guest to restart a stuck desktop login)"
+}
+
 c="${1:-}"; shift || true
 case "$c" in
-  doctor|up|view|ip|ssh|exec|push|run|pull|snap|revert|snaps|down|destroy|list) "cmd_$c" "$@" ;;
-  *) sed -n '2,12p' "$0"; exit 2 ;;
+  doctor|up|view|ip|ssh|exec|push|run|pull|snap|revert|snaps|down|destroy|list|hook) "cmd_$c" "$@" ;;
+  *) sed -n '2,11p' "$0"; exit 2 ;;
 esac
 ```
 
@@ -613,7 +651,14 @@ Notes on the script:
   revert the console feed shows the log as it was at snapshot time.
 - `up` passes its own `meta-data`: virt-install 5.x omits an empty meta-data file from the seed ISO, and cloud-init then rejects the disk (`not a valid seed`).
 - `lab-run` and the console feed are installed by cloud-init on first boot, so they live in the
-  `clean` snapshot and survive reverts.
+  `clean` snapshot and survive reverts. For the same reason a guest keeps the hook it was created
+  with: guests created before v1.6 still have the hook that blocks a desktop login. `hook [role]`
+  rewrites `/etc/profile.d/zz-lab-console.sh` in a running guest from this script's `user_data`; reboot
+  the guest afterwards if a desktop login is stuck. Recreating the guest also fixes it.
+- A desktop in a guest from the Debian cloud base needs `linux-image-amd64`: the `cloud-amd64` kernel
+  has no GPU driver, so there is no `/dev/dri` and the display manager never starts a session.
+- The first reboot of a new VM powers it off instead (virt-install keeps `on_reboot=destroy` until the
+  first boot ends); `up` starts it again.
 - LXC mode uses the libvirt LXC driver; creating the rootfs copy and `lxc-enter-namespace` need sudo,
   so Claude asks the user to run those steps, or uses VMs.
 
@@ -630,5 +675,7 @@ Notes on the script:
   or mounting host home directories into it without the user asking.
 - Debugging a polluted guest for long instead of `revert`-ing it.
 - Leaving guests running after the session, or starting more than the host can spare.
+- Watching a long run only from a Claude session's scheduled checks, or writing one run setting in two
+  launchers.
 - Copying personal credentials or SSH private keys into a guest, or printing secrets to the console.
 - Rewriting `lab.sh` per project; fixes go back into this standard with a version bump.

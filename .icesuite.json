@@ -8,7 +8,7 @@
     "PROGRESS-BAR-STANDARD": "v1.1",
     "REPO-STRUCTURE-STANDARD": "v1.1",
     "TOKEN-USAGE-OPTIMIZATION-STANDARD": "v1.3",
-    "VM-LAB-STANDARD": "v1.4"
+    "VM-LAB-STANDARD": "v1.6"
   },
   "lab": { "env": "lab.env", "roles": ["main"] },
   "progress": { "config": "progress.config.json" }

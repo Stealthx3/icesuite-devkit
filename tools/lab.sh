@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# lab.sh — VM Lab Standard v1.4 + v1.6 console-hook fix (icesuite-devkit: `icesuite lab`). Manage libvirt lab guests for this project.
+# lab.sh — VM Lab Standard v1.6 (icesuite-devkit: `icesuite lab`). Manage libvirt lab guests for this project.
 # Usage: icesuite lab (or scripts/lab.sh) <doctor|up|view|ip|ssh|exec|push|run|pull|put|snap|revert|snaps|down|destroy|list|hook> [args]
 #   up [role]            create/start lab-<project>-<role> (default role: main)
 #   view [role]          open the guest's console in Virtual Machine Manager
