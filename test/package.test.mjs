@@ -360,10 +360,12 @@ test('init --shims replaces a shim written by an older devkit and skips a curren
   assert.match(run(d, ['init', '--shims']).stdout, /skipped scripts\/pii-scan\.mjs: already the current shim/);
 });
 
-test('the VM Lab v1.4 §10 lab.sh is a known copy: init --shims replaces it', () => {
-  const d = repo(); fs.mkdirSync(path.join(d, 'scripts'));
-  fs.copyFileSync(path.join(here, 'golden/old/lab.master-v1.4.sh'), path.join(d, 'scripts/lab.sh'));
-  assert.match(run(d, ['init', '--shims']).stdout, /replaced scripts\/lab\.sh with a shim for icesuite lab \(a known copy\)/);
+test('the VM Lab v1.4 and v1.6 §10 lab.sh are known copies: init --shims replaces them', () => {
+  for (const v of ['v1.4', 'v1.6']) {
+    const d = repo(); fs.mkdirSync(path.join(d, 'scripts'));
+    fs.copyFileSync(path.join(here, `golden/old/lab.master-${v}.sh`), path.join(d, 'scripts/lab.sh'));
+    assert.match(run(d, ['init', '--shims']).stdout, /replaced scripts\/lab\.sh with a shim for icesuite lab \(a known copy\)/, v);
+  }
 });
 
 test('repo-check progress counts phases the v1.1 way, like icesuite progress', async () => {

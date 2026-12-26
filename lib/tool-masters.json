@@ -3,8 +3,8 @@
   "tools": {
     "lab.sh": {
       "standard": "VM-LAB-STANDARD",
-      "version": "v1.4",
-      "sha256": "340626233cc943baf98958b090a87145a5c92125390e67f65cf3f06573a26700",
+      "version": "v1.6",
+      "sha256": "9a1cf62dd1af5e7a67e6c582bddb38f6a2225023d17dec513f3e68ead261ec79",
       "verbatim": false
     },
     "progress.mjs": {
