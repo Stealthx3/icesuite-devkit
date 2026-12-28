@@ -227,6 +227,6 @@ Since 1.2.0 a plug-in can also extend `lab` and `audit`:
 ```yaml
 - uses: actions/setup-node@v4
   with: { node-version: 24 }
-- uses: Stealthx3/icesuite-devkit@v1.2.0   # installs the version .icesuite.json pins, runs icesuite doctor
+- uses: Stealthx3/icesuite-devkit@v1.3.0   # installs the version .icesuite.json pins, runs icesuite doctor
 - run: icesuite pii scan
 ```
