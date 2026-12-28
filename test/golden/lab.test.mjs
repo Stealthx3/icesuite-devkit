@@ -187,7 +187,9 @@ test('lab push in a git repository sends what git sees: tracked files under a ne
     w('.gitignore', '.*\n!.gitignore\n!.npmrc\n!.dockerignore\n*.sh\n!test.sh\ntarget/\nlab.env\nkey*\n.stub.log\n');
     for (const f of ['.npmrc', '.dockerignore', 'test.sh', 'sub/test.sh', 'build.sh', '.hidden', 'src/main.c', 'target/out.o', 'new-untracked.txt', '.github/workflows/ci.yml', 'odd [x]*.sh']) w(f);
     sh('git init -q && git add .gitignore .npmrc .dockerignore test.sh sub/test.sh src/main.c && git add -f .github/workflows/ci.yml "odd [x]*.sh"');
-    // In the guest: a stale file from an earlier push (deleted on the host) and the guest's own build output.
+    // In the guest, as an earlier push left it: its .gitignore (rsync reads the guest's copy to protect ignored files from
+    // --delete), a stale file since deleted on the host, and the guest's own build output.
+    fs.copyFileSync(path.join(proj, '.gitignore'), path.join(dest, '.gitignore'));
     fs.writeFileSync(path.join(dest, 'stale.txt'), 'old'); fs.mkdirSync(path.join(dest, 'target')); fs.writeFileSync(path.join(dest, 'target/cache'), 'keep');
   });
   assert.deepEqual(files, ['.dockerignore', '.github/workflows/ci.yml', '.gitignore', '.npmrc', 'new-untracked.txt', 'odd [x]*.sh', 'src/main.c', 'sub/test.sh', 'target/cache', 'test.sh'],
