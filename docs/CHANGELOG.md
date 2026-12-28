@@ -6,6 +6,10 @@ so removing one is a major version.
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-27
+
+A fix to `lab push`, so a patch release. Nothing else changes; no upgrade steps.
+
 ### Fixed
 
 - `lab push` (and `lab run`) in a git repository sends exactly what git sees. rsync's `.gitignore` filter ignored
