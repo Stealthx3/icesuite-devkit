@@ -6,6 +6,13 @@ so removing one is a major version.
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-27
+
+New `lab` behaviour (a placement hook, `lab hook`, a low-disk warning) and a new `machine.json` key, so a minor
+release. Nothing is removed. Upgrade notes: guests created before 1.3.0 keep the old console hook until you run
+`icesuite lab hook [role]` (or recreate them); new guests get the fixed one. Devkit 1.2.0 warns about, and ignores,
+`lab.hosts`, so it can go in `machine.json` before every pin moves.
+
 ### Fixed
 
 - `lab`: the guest's live-console hook (`/etc/profile.d/zz-lab-console.sh`) started the feed (`tail -F`) in every
@@ -17,7 +24,6 @@ so removing one is a major version.
 
 - `lab hook [role]` rewrites that hook in a running guest made before the fix; reboot the guest if a desktop login
   is stuck. New guests get the fixed hook from cloud-init.
-
 - `machine.json` → `lab.hosts`: the lab host list icesuite-lab's `hosts` and `place` read (each host's `uri`, `pool`,
   `memoryMb`, `gpu`, `qemuIcesuite`, `maxGuests`, `reserveMb`, `ssh`). Devkit validates it, with no unknown-key warning,
   and maps none of it into `LAB_*` variables.
@@ -30,6 +36,7 @@ so removing one is a major version.
   as a terse dpkg error deep in a build (AudioCaps 1.1.3's tarball build). It warns and never stops a command.
 
 ### Changed
+
 - The VM Lab Standard is vendored at v1.6 (`docs/standards/VM-LAB-STANDARD.md`); `lib/tool-masters.json` records
   `lab.sh` against v1.6 §10, and the v1.6 §10 `lab.sh` is a known copy, so `icesuite init --shims` replaces it.
   v1.5 added the long-run rules (a host timer, not a Claude session, for unattended checks), which are guidance with
@@ -37,6 +44,8 @@ so removing one is a major version.
 - `tools/pii-scan.mjs` is the PII Redaction Standard v1.1 script, verbatim again: ai-assets took devkit 1.2.0's
   common-word fix into the standard. Only the version strings change (`VERSION` is now `v1.1`). The standard is
   vendored at v1.1, and `icesuite audit` knows both the v1 copy and devkit 1.2.0's copy.
+- devkit's own progress page is published with GitHub Pages (https://stealthx3.github.io/icesuite-devkit/), so
+  `repo-check` passes for this repository.
 
 ## [1.2.0] - 2026-12-17
 
