@@ -49,6 +49,9 @@ exist, `machine.json` wins.
   `LAB_URI=<uri> LAB_HOST=<name>` sets where the guest is created, and `up` prints `place: <name> (<uri>)`. Exit 3:
   no host fits; `up` stops with exit 3 after the hook's reasons on stderr. Exit 2: a usage error, `up` exits 2.
   A guest that already exists is started where it is, without asking. With no such plug-in, `up` is unchanged.
+- `push` (and `run`) copy the working tree without `.git` and what `.gitignore` excludes. In a git repository they
+  send exactly the files git lists, so a file kept by a `!` exception (a tracked `.npmrc` under `.*`) arrives too
+  (1.3.1).
 - `put` copies a host file or folder into the guest (from AudioCaps' copy).
 - `hook` rewrites `/etc/profile.d/zz-lab-console.sh` in a running guest. The hook starts the live feed only in
   interactive text logins (VM Lab Standard v1.6); guests made before that keep a hook that also caught a display

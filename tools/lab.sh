@@ -324,13 +324,37 @@ cmd_up() {
 
 parse_role() { ROLE=main; if [ "${1:-}" = -r ]; then ROLE="$2"; shift 2; fi; ARGS=("$@"); }
 
+# In a git work tree, rsync's ':- .gitignore' filter misses git's '!' exceptions (a tracked .npmrc under '.*').
+# git_includes writes rsync include rules for every file git lists (tracked, or untracked and not ignored) that the
+# filter would leave out, with its parent folders, so push sends exactly what git sees. Prints nothing outside git.
+git_includes() {
+  command -v git >/dev/null && git -C "$ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1 || return 0
+  local empty; empty="$(mktemp -d)"
+  comm -23 \
+    <(git -C "$ROOT" ls-files -z --cached --others --exclude-standard | tr '\0' '\n' | LC_ALL=C sort -u) \
+    <(rsync -an --exclude .git --filter=':- .gitignore' --out-format='%n' "$ROOT/" "$empty/" | grep -v '/$' | LC_ALL=C sort -u) |
+    while IFS= read -r f; do
+      [ -e "$ROOT/$f" ] || continue   # deleted but still in the index
+      local d="$f" esc
+      while [ "$d" != "${d%/*}" ]; do d="${d%/*}"; printf '+ /%s/\n' "$(printf %s "$d" | sed 's/[][*?\\]/\\&/g')"; done
+      esc="$(printf %s "$f" | sed 's/[][*?\\]/\\&/g')"; printf '+ /%s\n' "$esc"
+    done | LC_ALL=C sort -u
+  rmdir "$empty"
+}
+
 cmd_push() {
   local n; n="$(name_of "${1:-main}")"; guard "$n"
   [ "$LAB_KIND" = vm ] || die "push: not supported for lxc; copy into /var/lib/libvirt/lxc/$n with sudo"
   local ip; ip="$(ip_of "$n")" || die "no IP for $n"
   ssh "${SSH_OPTS[@]}" "$LAB_USER@$ip" "mkdir -p '$LAB_DEST'"
-  rsync -az --delete --exclude .git --filter=':- .gitignore' \
-    -e "ssh ${SSH_OPTS[*]}" "$ROOT/" "$LAB_USER@$ip:$LAB_DEST/"
+  local inc; inc="$(git_includes)"
+  if [ -n "$inc" ]; then
+    rsync -az --delete --exclude .git --include-from=<(printf '%s\n' "$inc") --filter=':- .gitignore' \
+      -e "ssh ${SSH_OPTS[*]}" "$ROOT/" "$LAB_USER@$ip:$LAB_DEST/"
+  else
+    rsync -az --delete --exclude .git --filter=':- .gitignore' \
+      -e "ssh ${SSH_OPTS[*]}" "$ROOT/" "$LAB_USER@$ip:$LAB_DEST/"
+  fi
 }
 
 cmd_exec() { parse_role "$@"; local n; n="$(name_of "$ROLE")"; guard "$n"; gexec "$n" "cd '$LAB_DEST' && ${ARGS[*]}"; }

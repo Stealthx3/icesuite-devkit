@@ -6,6 +6,14 @@ so removing one is a major version.
 
 ## [Unreleased]
 
+### Fixed
+
+- `lab push` (and `lab run`) in a git repository sends exactly what git sees. rsync's `.gitignore` filter ignored
+  git's `!` exceptions, so tracked files under a pattern like `.*` or `*.sh` (a `.npmrc`, a `test.sh`) never reached
+  the guest. Files git tracks, or would add, are now sent even when a `.gitignore` pattern matches them; ignored files
+  still stay home, stale files in the guest are still deleted, and the guest's own ignored build output is kept.
+  Outside git nothing changes.
+
 ## [1.3.0] - 2026-12-27
 
 New `lab` behaviour (a placement hook, `lab hook`, a low-disk warning) and a new `machine.json` key, so a minor
