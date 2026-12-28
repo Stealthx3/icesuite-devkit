@@ -162,6 +162,45 @@ test('lab up: the console hook, run as a login shell, feeds text logins and leav
   assert.doesNotMatch(shell(['-i'], { LAB_CONSOLE_SHELL: '1' }), /FEED/, 'the shell after Ctrl-C is left alone');
 });
 
+/**
+ * Push a git project for real: real git and rsync, a fake ssh that runs the remote side locally, so LAB_DEST is a
+ * local folder. Returns the files the guest folder holds afterwards.
+ */
+function realPush(setup) {
+  const proj = project(ENV('VMDisks')); const dest = fs.mkdtempSync(path.join(os.tmpdir(), 'lab-dest-'));
+  const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'lab-bin-'));
+  fs.writeFileSync(path.join(bin, 'ssh'), '#!/usr/bin/env bash\nwhile [ $# -gt 0 ]; do case "$1" in -i|-o|-p|-l) shift 2 ;; -*) shift ;; *) break ;; esac; done\nshift; exec bash -c "$*"\n');
+  fs.chmodSync(path.join(bin, 'ssh'), 0o755); fs.symlinkSync(path.join(STUBS, 'stub'), path.join(bin, 'virsh'));
+  const sh = (cmd) => { const r = spawnSync('bash', ['-c', cmd], { cwd: proj, encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); };
+  setup(proj, dest, sh);
+  const r = spawnSync('bash', [NEW, 'push'], { cwd: proj, encoding: 'utf8', timeout: 20000,
+    env: { PATH: `${bin}:/usr/bin:/bin`, HOME: proj, LAB_ROOT: proj, LAB_DEST: dest, STUB_EXISTS: 'lab-demo-main', STUB_LOG: path.join(proj, '.stub.log'), LANG: 'C' } });
+  assert.equal(r.status, 0, r.stderr + r.stdout);
+  const out = []; const walk = (d, rel) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = rel ? `${rel}/${e.name}` : e.name; e.isDirectory() ? walk(path.join(d, e.name), p) : out.push(p); } };
+  walk(dest, ''); return out.sort();
+}
+
+test('lab push in a git repository sends what git sees: tracked files under a negated ignore pattern too', () => {
+  const files = realPush((proj, dest, sh) => {
+    const w = (f, t = 'x') => { fs.mkdirSync(path.dirname(path.join(proj, f)), { recursive: true }); fs.writeFileSync(path.join(proj, f), t); };
+    // IceSignal's shape: upstream ignores every dotfile and *.sh, with ! exceptions; target/ is build output.
+    w('.gitignore', '.*\n!.gitignore\n!.npmrc\n!.dockerignore\n*.sh\n!test.sh\ntarget/\nlab.env\nkey*\n.stub.log\n');
+    for (const f of ['.npmrc', '.dockerignore', 'test.sh', 'sub/test.sh', 'build.sh', '.hidden', 'src/main.c', 'target/out.o', 'new-untracked.txt', '.github/workflows/ci.yml', 'odd [x]*.sh']) w(f);
+    sh('git init -q && git add .gitignore .npmrc .dockerignore test.sh sub/test.sh src/main.c && git add -f .github/workflows/ci.yml "odd [x]*.sh"');
+    // In the guest: a stale file from an earlier push (deleted on the host) and the guest's own build output.
+    fs.writeFileSync(path.join(dest, 'stale.txt'), 'old'); fs.mkdirSync(path.join(dest, 'target')); fs.writeFileSync(path.join(dest, 'target/cache'), 'keep');
+  });
+  assert.deepEqual(files, ['.dockerignore', '.github/workflows/ci.yml', '.gitignore', '.npmrc', 'new-untracked.txt', 'odd [x]*.sh', 'src/main.c', 'sub/test.sh', 'target/cache', 'test.sh'],
+    'tracked and untracked-unignored files arrive (force-added files in an ignored folder or with wildcard characters too); ignored ones stay home; a stale file is deleted; the guest\'s ignored build output is kept');
+});
+
+test('lab push outside git keeps the .gitignore filter, as before', () => {
+  const files = realPush((proj, dest) => {
+    fs.writeFileSync(path.join(proj, '.gitignore'), '*.log\nlab.env\nkey*\n.stub.log\n'); fs.writeFileSync(path.join(proj, 'a.txt'), 'x'); fs.writeFileSync(path.join(proj, 'b.log'), 'x');
+  });
+  assert.deepEqual(files, ['.gitignore', 'a.txt']);
+});
+
 test('lab: LAB_ROOT selects the project; without it the script\'s parent folder is used', () => {
   const proj = project(ENV('VMDisks'));
   const r = spawnSync('bash', [NEW, 'push'], { cwd: os.tmpdir(), env: { PATH: `${STUBS}:/usr/bin:/bin`, HOME: proj, LAB_ROOT: proj, STUB_EXISTS: 'lab-demo-main', STUB_LOG: path.join(proj, 'x.log') }, encoding: 'utf8' });
