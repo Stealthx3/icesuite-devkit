@@ -6,6 +6,13 @@ so removing one is a major version.
 
 ## [Unreleased]
 
+### Fixed
+
+- `pii scan <paths…>` (and `pii fix <paths…>`) silently read nothing for a path outside the current repository or
+  for a folder, and reported CLEAN: named paths were joined onto the repository root and anything that was not a
+  file there was dropped. Each path is now read where it is, a folder is scanned whole, and a path that does not
+  exist or names nothing to scan exits 2 with a message, so a release package in `/tmp` is really checked.
+
 ## [1.3.1] - 2026-12-27
 
 A fix to `lab push`, so a patch release. Nothing else changes; no upgrade steps.

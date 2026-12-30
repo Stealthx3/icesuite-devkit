@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // pii-scan.mjs — PII Redaction Standard v1.1. Node >=18, no dependencies. Run from the repo root.
 //   node scripts/pii-scan.mjs init                      discover this machine's identifying values into the private identity file (outside the repo)
-//   node scripts/pii-scan.mjs scan [paths…]             scan the working tree (or given files) for PII; exit 1 on findings
+//   node scripts/pii-scan.mjs scan [paths…]             scan the working tree (or given files/folders, anywhere) for PII; exit 1 on findings
 //   node scripts/pii-scan.mjs scan --staged             scan what is staged for commit (used by the pre-commit hook)
 //   node scripts/pii-scan.mjs scan --message <file>     scan a commit message (used by the commit-msg hook)
 //   node scripts/pii-scan.mjs fix [paths…] [--apply]    replace PII with placeholders and strip image metadata (dry run without --apply)
@@ -173,17 +173,40 @@ function replaceIn(text, rules) {
 
 // ---------- files ----------
 const IMG = /\.(png|jpe?g|webp|gif|tiff?|heic)$/i;
-function projectFiles(paths) {
-  let files = paths.length ? paths : isRepo() ? (git('ls-files', '--cached', '--others', '--exclude-standard') || '').split('\n').filter(Boolean) : walk('.');
+// Files to scan as { name, abs }. With no paths: the repo's files (git's list, or a walk outside git). Named paths are
+// read where they are, inside the repository or not; a directory is scanned whole (git's list for one inside the
+// repository). A path that does not exist, or names nothing that can be scanned, stops with exit 2: never a silent pass.
+function keepFile(f, skip = true) {
   const skipRe = (PROJECT.skip || []).map((g) => new RegExp('^' + g.split('**').map((s) => s.split('*').map(reEsc).join('[^/]*')).join('.*') + '$'));
-  return files.filter((f) => fs.existsSync(path.join(ROOT, f)) && fs.statSync(path.join(ROOT, f)).isFile()
-    && !/(^|\/)(node_modules|\.git)\//.test(f) && !/(^|\/)[A-Z0-9-]+-STANDARD\.md$/.test(f) && !/(^|\/)scripts\/pii-scan\.mjs$/.test(f) && !skipRe.some((re) => re.test(f)));
+  return !/(^|\/)(node_modules|\.git)\//.test(f) && !/(^|\/)[A-Z0-9-]+-STANDARD\.md$/.test(f) && !/(^|\/)scripts\/pii-scan\.mjs$/.test(f) && !(skip && skipRe.some((re) => re.test(f)));
 }
-function walk(dir, out = []) {
-  for (const e of fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true })) {
+const isFile = (p) => { try { return fs.statSync(p).isFile(); } catch { return false; } };
+function projectFiles(paths, cmd = 'scan') {
+  if (!paths.length) {
+    const files = isRepo() ? (git('ls-files', '--cached', '--others', '--exclude-standard') || '').split('\n').filter(Boolean) : walk('.');
+    return files.filter((f) => isFile(path.join(ROOT, f)) && keepFile(f)).map((f) => ({ name: f, abs: path.join(ROOT, f) }));
+  }
+  const out = [], seen = new Set();
+  const add = (name, abs, inRepo) => { if (!seen.has(abs) && isFile(abs) && keepFile(name, inRepo)) { seen.add(abs); out.push({ name, abs }); } };
+  for (const p of paths) {
+    const abs = path.resolve(ROOT, p), rel = path.relative(ROOT, abs).split(path.sep).join('/');
+    const inRepo = rel === '' || (!rel.startsWith('../') && rel !== '..' && !path.isAbsolute(rel));
+    const shown = (sub) => inRepo ? path.posix.join(rel || '.', sub).replace(/^\.\//, '') : path.join(abs, sub).replace(os.homedir(), '~');
+    let st; try { st = fs.statSync(abs); } catch { console.error(`${cmd}: ${p}: no such file or directory`); process.exit(2); }
+    if (st.isDirectory()) {
+      const list = inRepo && isRepo() ? (git('ls-files', '--cached', '--others', '--exclude-standard', '--', rel || '.') || '').split('\n').filter(Boolean).map((f) => path.posix.relative(rel || '.', f))
+        : walk('.', [], abs);
+      for (const f of list) add(shown(f), path.join(abs, f), inRepo);
+    } else add(shown(''), abs, inRepo);
+  }
+  if (!out.length) { console.error(`${cmd}: nothing to scan in ${paths.join(' ')} (no files, or every file is skipped)`); process.exit(2); }
+  return out;
+}
+function walk(dir, out = [], base = ROOT) {
+  for (const e of fs.readdirSync(path.join(base, dir), { withFileTypes: true })) {
     if (['.git', 'node_modules'].includes(e.name)) continue;
     const p = path.posix.join(dir, e.name).replace(/^\.\//, '');
-    if (e.isDirectory()) walk(p, out); else out.push(p);
+    if (e.isDirectory()) walk(p, out, base); else out.push(p);
   }
   return out;
 }
@@ -226,9 +249,10 @@ function cmdScan(args) {
   }
   const staged = args.includes('--staged');
   const paths = args.filter((a) => !a.startsWith('--'));
-  const files = staged ? (git('diff', '--cached', '--name-only', '--diff-filter=ACMR') || '').split('\n').filter(Boolean).filter((f) => projectFiles([f]).length || !fs.existsSync(path.join(ROOT, f))) : projectFiles(paths);
-  for (const f of files) {
-    const buf = staged ? spawnSync('git', ['show', `:${f}`], { cwd: ROOT, maxBuffer: 256 << 20 }).stdout : fs.readFileSync(path.join(ROOT, f));
+  const files = staged ? (git('diff', '--cached', '--name-only', '--diff-filter=ACMR') || '').split('\n').filter(Boolean).filter((f) => keepFile(f) && (isFile(path.join(ROOT, f)) || !fs.existsSync(path.join(ROOT, f)))).map((f) => ({ name: f }))
+    : projectFiles(paths);
+  for (const { name: f, abs } of files) {
+    const buf = staged ? spawnSync('git', ['show', `:${f}`], { cwd: ROOT, maxBuffer: 256 << 20 }).stdout : fs.readFileSync(abs);
     if (!buf) continue;
     if (IMG.test(f)) { const m = imageMeta(buf, f); if (m) findings.push({ file: f, kind: 'machine', level: 'fail', value: '', note: `${m}: run fix --apply` }); findings.push({ file: f, kind: 'image', level: 'warn', value: '', note: 'image: check visually for usernames, hostnames, IPs, paths, faces, addresses' }); continue; }
     if (isBinary(buf)) { if (/\.(pdf|docx?|odt|xlsx?|pptx?|zip|tar|gz)$/i.test(f)) findings.push({ file: f, kind: 'binary', level: 'warn', value: '', note: 'binary document: review its text and metadata manually' }); continue; }
@@ -244,9 +268,9 @@ const findInText = (text, rules, allow) => findIn(text, rules, allow);
 
 function cmdFix(args) {
   const apply = args.includes('--apply'); const { id } = identity(); const rules = literalRules(id);
-  const files = projectFiles(args.filter((a) => !a.startsWith('--'))); let total = 0, changed = 0;
-  for (const f of files) {
-    const p = path.join(ROOT, f); const buf = fs.readFileSync(p);
+  const files = projectFiles(args.filter((a) => !a.startsWith('--')), 'fix'); let total = 0, changed = 0;
+  for (const { name: f, abs: p } of files) {
+    const buf = fs.readFileSync(p);
     if (IMG.test(f)) { if (imageMeta(buf, f)) { changed++; console.log(`  ${apply ? 'fixed' : 'would fix'} ${f}: strip image metadata`); if (apply) fs.writeFileSync(p, stripMeta(buf, f)); } continue; }
     if (isBinary(buf) || buf.length > 5 * 1024 * 1024) continue;
     const { text, n } = replaceIn(buf.toString('utf8'), rules);

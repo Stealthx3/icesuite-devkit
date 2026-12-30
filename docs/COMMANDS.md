@@ -93,9 +93,13 @@ The Phone Alerts Standard's tool. The backup channel comes from `.claude/phone-a
 icesuite pii init | scan [paths…] | scan --staged | fix [paths…] [--apply] | history [--write-rewrite-files] | install-hooks
 ```
 
-The PII Redaction Standard's scanner, unchanged. The identity file stays in
+The PII Redaction Standard's scanner. The identity file stays in
 `~/.config/pii-redaction/identity.json`, never in a repository. Run `scan` (and `history` for a new
 public repository) before every push, tag and release.
+
+- `scan <paths…>` and `fix <paths…>` read each path where it is, inside the repository or not, so
+  `icesuite pii scan /tmp/release-pkg` checks a release package; a folder is scanned whole. A path that does
+  not exist, or names nothing that can be scanned, exits 2 with a message on stderr, never CLEAN (1.3.2).
 
 ## repo-check
 

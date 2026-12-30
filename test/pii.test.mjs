@@ -48,3 +48,28 @@ test('pii: the staged scan (pre-commit hook) does not repeat the identity warnin
   const r = run('scan', '--staged');
   assert.equal(r.status, 0, r.stdout); assert.doesNotMatch(r.stdout, /identity file/);
 });
+
+test('pii: named paths are read where they are, inside the repository or not; nothing is skipped silently', () => {
+  const { repo, run } = setup({ version: 1, names: ['Zygmuntowski'] });
+  const pkg = fs.mkdtempSync(path.join(os.tmpdir(), 'icesuite-pii-pkg-')); // a release package outside the repository
+  fs.mkdirSync(path.join(pkg, 'docs')); fs.writeFileSync(path.join(pkg, 'docs', 'notes.txt'), 'Built by Zygmuntowski.\n');
+  fs.writeFileSync(path.join(pkg, 'clean.txt'), 'nothing here\n');
+  let r = run('scan', pkg); // a folder outside: every file in it
+  assert.equal(r.status, 1, r.stdout); assert.match(r.stdout, /FAIL \S*docs\/notes\.txt:1 \[names\]/);
+  r = run('scan', path.join(pkg, 'docs', 'notes.txt')); // one file outside, by absolute path
+  assert.equal(r.status, 1, r.stdout); assert.match(r.stdout, /FAIL \S*notes\.txt:1 \[names\]/);
+  assert.equal(run('scan', path.join(pkg, 'clean.txt')).status, 0);
+  fs.mkdirSync(path.join(repo, 'docs')); fs.writeFileSync(path.join(repo, 'docs', 'a.md'), 'Zygmuntowski\n');
+  r = run('scan', 'docs'); // a folder inside the repository, by relative path
+  assert.equal(r.status, 1, r.stdout); assert.match(r.stdout, /FAIL docs\/a\.md:1 \[names\]/);
+  r = run('scan', path.join(repo, 'README.md')); // inside, by absolute path
+  assert.equal(r.status, 1, r.stdout); assert.match(r.stdout, /FAIL README\.md:1 \[names\]/);
+  r = run('scan', path.join(pkg, 'missing.txt'));
+  assert.equal(r.status, 2); assert.match(r.stderr, /scan: .*missing\.txt: no such file or directory/);
+  fs.mkdirSync(path.join(pkg, 'empty'));
+  r = run('scan', path.join(pkg, 'empty'));
+  assert.equal(r.status, 2); assert.match(r.stderr, /scan: nothing to scan in /); assert.doesNotMatch(r.stdout, /CLEAN/);
+  assert.equal(run('fix', path.join(pkg, 'missing.txt')).status, 2);
+  r = run('fix', pkg, '--apply'); // fix reaches outside files too
+  assert.equal(r.status, 0, r.stderr); assert.doesNotMatch(fs.readFileSync(path.join(pkg, 'docs', 'notes.txt'), 'utf8'), /Zygmuntowski/);
+});
