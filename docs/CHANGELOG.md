@@ -6,6 +6,11 @@ so removing one is a major version.
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-12-30
+
+A fix to `pii scan` and `pii fix` with named paths, so a patch release. No upgrade steps; a scan that read nothing
+and passed before now exits 2, so a release check that named a wrong path will now say so.
+
 ### Fixed
 
 - `pii scan <paths…>` (and `pii fix <paths…>`) silently read nothing for a path outside the current repository or
