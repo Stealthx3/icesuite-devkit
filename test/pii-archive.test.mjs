@@ -148,6 +148,10 @@ test('archive helpers: homes, text runs and Flatpak folder lists', () => {
   assert.equal(homesIn('panicked at' + HOME, { compiled: true }).length, 1);
   assert.deepEqual(homesIn(`https://example.com${h}page`, { compiled: true }), []);
   assert.equal(homesIn('file://' + HOME).length, 1);
+  // A Java class: a package called home is no home; one stray length character before a path is allowed for.
+  const cls = (s) => Buffer.concat([Buffer.from([0xca, 0xfe, 0xba, 0xbe, 0, 0, 0, 65, 1, 0]), Buffer.from([s.length]), Buffer.from(s), Buffer.from([1, 0])]);
+  const inClass = (s) => { const l = textLines(cls(s)); return l.flatMap((x) => homesIn(x, l)).length; };
+  assert.equal(inClass(`Lcom/demo/ui${h}HomeScreen;`), 0); assert.equal(inClass(HOME + '/' + 'x'.repeat(20)), 1);
   assert.equal(homesIn('C:\\\\Users\\\\' + 'builder7\\\\x').length, 1);
   assert.deepEqual([...stringsIn(Buffer.from('\0\x01abcd\0ab\0'))], ['abcd']);
   assert.ok(textLines(Buffer.from('\ufeffhello', 'utf16le')).includes('hello'));
