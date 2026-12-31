@@ -12,7 +12,7 @@ A command's flags and output format are its API: removing one is a major version
 | [`lab`](#lab) | `scripts/lab.sh` | VM Lab Standard v1.6 |
 | [`progress`](#progress) | `scripts/progress.mjs` | Progress Bar Standard v1.1 |
 | [`alert`](#alert) | `scripts/phone-alerts.mjs` | Phone Alerts Standard v1 |
-| [`pii`](#pii) | `scripts/pii-scan.mjs` | PII Redaction Standard v1 |
+| [`pii`](#pii) | `scripts/pii-scan.mjs` | PII Redaction Standard v1.2 |
 | [`repo-check`](#repo-check) | `scripts/repo-check.mjs` | Repo Structure Standard v1.1 |
 | [`postmortem`](#postmortem) | `scripts/postmortem.mjs` | Post-Mortem Standard v1.1 |
 | [`audit`](#audit) | ai-assets `tools/asset-audit` | all |
@@ -93,7 +93,7 @@ The Phone Alerts Standard's tool. The backup channel comes from `.claude/phone-a
 icesuite pii init | scan [paths…] | scan --staged | fix [paths…] [--apply] | history [--write-rewrite-files] | install-hooks
 ```
 
-The PII Redaction Standard's scanner. The identity file stays in
+The PII Redaction Standard v1.2 scanner (§10), verbatim. The identity file stays in
 `~/.config/pii-redaction/identity.json`, never in a repository. Run `scan` (and `history` for a new
 public repository) before every push, tag and release.
 

@@ -18,6 +18,12 @@ and passed before now exits 2, so a release check that named a wrong path will n
   file there was dropped. Each path is now read where it is, a folder is scanned whole, and a path that does not
   exist or names nothing to scan exits 2 with a message, so a release package in `/tmp` is really checked.
 
+### Changed
+
+- `tools/pii-scan.mjs` is the PII Redaction Standard v1.2 script, verbatim again: ai-assets took the fix above into
+  the standard. Only the version strings differ from #44 (`VERSION` is now `v1.2`). The standard is vendored at
+  v1.2, and `icesuite audit` and `init --shims` know the v1.1 copy.
+
 ## [1.3.1] - 2026-12-27
 
 A fix to `lab push`, so a patch release. Nothing else changes; no upgrade steps.
