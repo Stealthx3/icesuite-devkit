@@ -6,6 +6,11 @@ so removing one is a major version.
 
 ## [Unreleased]
 
+### Added
+
+- `lab up` refuses a guest beyond the third unless 32 GB of memory are available (`LAB_EXTRA_GUEST_MB`, default 32768;
+  0 turns it off). It applies only where `lab.maxGuests` allows more than three, and matches icesuite-lab's rule.
+
 ## [1.3.2] - 2026-12-30
 
 A fix to `pii scan` and `pii fix` with named paths, so a patch release. No upgrade steps; a scan that read nothing

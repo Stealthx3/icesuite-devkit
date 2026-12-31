@@ -69,6 +69,20 @@ test('lab: maxGuests refuses a fourth running guest, and doctor reports the coun
   assert.equal(run(repo(), ['lab', 'up'], env).status, 0, 'no limit without machine.json');
 });
 
+test('lab: a guest beyond the third needs 32 GB available, whatever maxGuests allows', () => {
+  const d = repo({ machine: { lab: { maxGuests: 4 } } });
+  const mem = (gb) => { const f = path.join(d, `meminfo-${gb}`); fs.writeFileSync(f, `MemTotal: 131072000 kB\nMemAvailable: ${gb * 1048576} kB\n`); return { LAB_MEMINFO: f }; };
+  const three = { STUB_EXISTS: 'lab-a-main lab-b-main lab-c-main' };
+  let r = run(d, ['lab', 'up'], { ...three, ...mem(31) });
+  assert.equal(r.status, 1); assert.match(r.stderr, /guest limit: 3 lab guests already running, and one more needs 32768 MB available; there are 31744 MB/);
+  assert.equal(run(d, ['lab', 'up'], { ...three, ...mem(33) }).status, 0);
+  assert.equal(run(d, ['lab', 'up'], { ...three, ...mem(31), LAB_EXTRA_GUEST_MB: '0' }).status, 0, '0 turns it off');
+  // The third guest needs no more than its own memory, and the cap itself still holds.
+  assert.equal(run(d, ['lab', 'up'], { STUB_EXISTS: 'lab-a-main lab-b-main', ...mem(20) }).status, 0);
+  r = run(d, ['lab', 'up'], { STUB_EXISTS: 'lab-a-main lab-b-main lab-c-main lab-d-main', ...mem(90) });
+  assert.equal(r.status, 1); assert.match(r.stderr, /guest limit: 4 lab guests already running \(LAB_MAX_GUESTS=4/);
+});
+
 test('lab: run and doctor warn when a running guest is short of disk space, and never stop', () => {
   const d = repo();
   const env = { STUB_EXISTS: 'lab-demo-main lab-other-main', STUB_GUEST_FREE_GB: '2' };
