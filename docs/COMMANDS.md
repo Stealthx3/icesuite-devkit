@@ -101,6 +101,29 @@ public repository) before every push, tag and release.
   `icesuite pii scan /tmp/release-pkg` checks a release package; a folder is scanned whole. A path that does
   not exist, or names nothing that can be scanned, exits 2 with a message on stderr, never CLEAN (1.3.2).
 
+### pii archive
+
+```bash
+icesuite pii archive <release file…> [--unread-ok 'GLOB']… [--all]
+```
+
+The check for the file you publish. `pii scan` is for source trees: it skips compiled files without a word, and
+text files over 5 MB with a warning. `pii archive` reads them.
+
+- **What it opens:** tar, zip, gzip, zstd, xz, bzip2, `.deb` and other ar archives, and Flatpak bundles, at any depth,
+  plus a zip attached to a program. Inside files it reads PDB symbols, compressed ELF sections, PNG text and PDF streams.
+- **What it reads:** the whole of a text file; ASCII and UTF-16 text in a compiled one; the names, link targets,
+  comments and owners the archive itself carries.
+- **What fails (exit 1):** anything the standard's scanner fails on; any home directory (`/home/…`, `/Users/…`,
+  `/root/…`, `C:\Users\…`), a build machine's too; and **anything it can't read** (7-Zip, RAR, encrypted or damaged
+  archives, WOFF2 fonts …). `--unread-ok 'demo.zip!*.woff2'` turns a named one into a warning.
+- **Rules:** the project's `.pii-redaction.json` `allow` list applies; its `skip` list doesn't. With a private
+  identity file on the machine its values are checked too; the last line says which. In CI only the rules apply.
+- It never prints a value it found, only a masked form. `--all` lists every finding.
+- xz, bzip2 and Flatpak need the `xz`, `bzip2` and `flatpak` programs. Without one, that file fails as unreadable.
+  Nothing in the release is installed or run.
+- **What it can't see:** accented names in compiled files, and data a program compresses or encrypts in its own way.
+
 ## repo-check
 
 ```bash
