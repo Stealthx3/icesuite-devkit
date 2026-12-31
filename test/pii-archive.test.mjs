@@ -84,7 +84,9 @@ test('archive: a name from the identity file is found in compiled, large, nested
   dirty(check('d.zip', zipOf([['inner.tar.gz', tgz([['deep.zip', zipOf([['a.bin', elf(NAME)]])]])]]), o), /deep\.zip!a\.bin/);
   // Names the source scan leaves out on purpose.
   dirty(check('e.tar.gz', tgz([['node_modules/x/index.js', NAME], ['DEMO-STANDARD.md', NAME], ['scripts/pii-scan.mjs', NAME]]), o), /3 fail/);
-  dirty(check('f.tar.gz', tgz([['docs/' + NAME + '.txt', 'x']]), o), null);
+  dirty(check('f.tar.gz', tgz([['docs/' + NAME + '.txt', NAME]]), o), /<name hidden, #1> \[names\]/);
+  dirty(check('f.zip', zipOf([[NAME + '.zip', zipOf([['a.txt', NAME]])]]), o), /<name hidden, #1>!a\.txt \[names\]/);
+  dirty(check(NAME + '.zip', zipOf([['a.txt', 'x']]), o), /<name hidden/);
   dirty(check('g.tar.gz', tgz([['link', '', '2', '/srv/' + NAME]]), o), null);
   dirty(check('h.tar.gz', zlib.gzipSync(tarOf([['a', Buffer.from('\ufeff' + NAME, 'utf16le')]])), o), /\[names\]/);
 });
@@ -127,6 +129,7 @@ test('archive: every finding counts, past the 60 the scanner lists', () => {
 test("archive: the project's allow list applies, its skip list doesn't; an owner in the tar is a warning", () => {
   const rel = tgz([['doc.txt', 'see ' + HOME + '\n']]);
   assert.equal(check('a.tar.gz', rel, { config: { allow: ['/home/' + 'builder7'] } }).status, 0);
+  assert.equal(check('a.tar.gz', rel, { config: { allow: ['builder7'] } }).status, 0);
   dirty(check('a.tar.gz', rel, { config: { skip: ['**'] } }));
   const r = check('b.tar.gz', tgz([['x', 'y']], { owner: 'builder7' }));
   assert.equal(r.status, 0, r.stdout); assert.match(r.stdout, /warn .*names the owner b\*+7/);
