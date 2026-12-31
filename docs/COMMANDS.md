@@ -122,6 +122,9 @@ text files over 5 MB with a warning. `pii archive` reads them.
 - It never prints a value it found, only a masked form. `--all` lists every finding.
 - xz, bzip2 and Flatpak need the `xz`, `bzip2` and `flatpak` programs. Without one, that file fails as unreadable.
   Nothing in the release is installed or run.
+- **Third-party files:** in a Flatpak, licences and libraries bring their own authors' addresses and build paths, and
+  they count too. Allow each one the project has looked at in `.pii-redaction.json`.
+- **Time:** a second for a small release; about 13 minutes for a 200 MB Flatpak with 65,000 files.
 - **What it can't see:** accented names in compiled files, and data a program compresses or encrypts in its own way.
 
 ## repo-check
