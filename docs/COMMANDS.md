@@ -122,6 +122,9 @@ text files over 5 MB with a warning. `pii archive` reads them.
 - It never prints a value it found, only a masked form. `--all` lists every finding.
 - xz, bzip2 and Flatpak need the `xz`, `bzip2` and `flatpak` programs. Without one, that file fails as unreadable.
   Nothing in the release is installed or run.
+- **E-mail addresses in a compiled file** must look real: 3 characters or more before the @, a domain part of 2 or more
+  and a known ending. Machine code is full of very short look-alikes. Text files keep the scanner's own rule, and an
+  address in the private identity file counts whatever it looks like.
 - **Third-party files:** in a Flatpak, licences and libraries bring their own authors' addresses and build paths, and
   they count too. Allow each one the project has looked at in `.pii-redaction.json`.
 - **Time:** a second for a small release; about 13 minutes for a 200 MB Flatpak with 65,000 files.

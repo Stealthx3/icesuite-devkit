@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
-import { homesIn, stringsIn, textLines, dirtree } from '../lib/pii-archive.mjs';
+import { homesIn, stringsIn, textLines, dirtree, realAddress } from '../lib/pii-archive.mjs';
 
 const BIN = new URL('../bin/icesuite.mjs', import.meta.url).pathname;
 const NAME = 'Zygmuntowski'; // made up, from pii.test.mjs
@@ -133,6 +133,20 @@ test("archive: the project's allow list applies, its skip list doesn't; an owner
   dirty(check('a.tar.gz', rel, { config: { skip: ['**'] } }));
   const r = check('b.tar.gz', tgz([['x', 'y']], { owner: 'builder7' }));
   assert.equal(r.status, 0, r.stdout); assert.match(r.stdout, /warn .*names the owner b\*+7/);
+});
+
+test('archive: machine code that looks like an address passes; a real one in a compiled file is still found', () => {
+  const at = '@', noise = [['m', 't.Hi'], ['M', 'L.VzMo'], ['aG', 'xy.de'], ['q7w', 'x.com'], ['xyz', 'abc.Qw'], ['abc', 'defg.Us']].map((p) => p.join(at));
+  const bin = (s) => tgz([['bin/x', elf(...noise.map((n) => '\0' + n + '\0'), s)]]);
+  const r = check('a.tar.gz', bin('')); assert.equal(r.status, 0, r.stdout);
+  for (const real of [['jane.roe', 'mail.vendor.com'], ['JANE', 'VENDOR.DE'], ['bob', 'my-isp.co.uk']].map((p) => p.join(at))) { assert.ok(realAddress(real), real); dirty(check('b.tar.gz', bin(real)), /bin\/x \[emails\]/); }
+  for (const n of noise) assert.equal(realAddress(n), false, n);
+  // UTF-16 text in a compiled file is held to the same rule; a text file keeps the scanner's own.
+  dirty(check('c.zip', zipOf([['x.exe', Buffer.concat([Buffer.from('MZ\0\0'), Buffer.from(['jane.roe', 'vendor.com'].join(at), 'utf16le'), Buffer.alloc(2)])]])), /\[emails\]/);
+  dirty(check('d.tar.gz', tgz([['notes.txt', 'write to ' + noise[0] + '\n']])), /notes\.txt \[emails\]/);
+  // The owner's own address is found whatever it looks like.
+  const own = ['x', 'q.zz'].join(at);
+  dirty(check('e.tar.gz', bin('\0' + own + '\0'), { identity: { version: 1, emails: [own] } }), /bin\/x \[emails\]/);
 });
 
 test('archive: usage errors exit 2', () => {
