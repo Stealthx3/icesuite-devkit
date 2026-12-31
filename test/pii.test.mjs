@@ -73,3 +73,38 @@ test('pii: named paths are read where they are, inside the repository or not; no
   r = run('fix', pkg, '--apply'); // fix reaches outside files too
   assert.equal(r.status, 0, r.stderr); assert.doesNotMatch(fs.readFileSync(path.join(pkg, 'docs', 'notes.txt'), 'utf8'), /Zygmuntowski/);
 });
+
+// ---------- known gaps: a scan that says CLEAN about something it did not read ----------
+// `todo` tests state what should happen and fail today; they are reported without failing the run.
+// The scanner is PII-REDACTION-STANDARD's own script, so its fix goes through that standard.
+const FILLER = 'nothing personal on this line\n';
+
+test('pii gap: a text file over 5 MB that holds a name is not CLEAN', { todo: 'only a warning today, exit 0' }, () => {
+  const { repo, run } = setup({ version: 1, names: ['Zygmuntowski'] });
+  fs.writeFileSync(path.join(repo, 'README.md'), 'clean\n');
+  fs.writeFileSync(path.join(repo, 'strings.txt'), FILLER.repeat(Math.ceil((5 * 1024 * 1024) / FILLER.length) + 1) + 'Zygmuntowski\n');
+  const r = run('scan');
+  assert.notEqual(r.status, 0, r.stdout); assert.doesNotMatch(r.stdout, /CLEAN/);
+});
+
+test('pii gap: a compiled file that holds a name is not CLEAN', { todo: 'skipped without a word today, exit 0' }, () => {
+  const { repo, run } = setup({ version: 1, names: ['Zygmuntowski'] });
+  fs.writeFileSync(path.join(repo, 'README.md'), 'clean\n');
+  fs.writeFileSync(path.join(repo, 'libdemo.so.1'), Buffer.concat([Buffer.from([0x7f, 0x45, 0x4c, 0x46, 0, 0, 0, 0]), Buffer.from('\0built by Zygmuntowski\0')]));
+  const r = run('scan');
+  assert.match(r.stdout, /libdemo\.so\.1/, 'the file is at least mentioned');
+  assert.notEqual(r.status, 0, r.stdout);
+});
+
+test('pii gap: /root in a scanned file is a home directory', { todo: 'no rule covers /root today' }, () => {
+  const { repo, run } = setup({ version: 1 });
+  fs.writeFileSync(path.join(repo, 'README.md'), 'built in /root/project/src\n');
+  assert.equal(run('scan').status, 1);
+});
+
+test('pii: CI and lab home directories pass a source scan, on purpose (a release archive needs its own rule)', () => {
+  const { repo, run } = setup({ version: 1 });
+  fs.writeFileSync(path.join(repo, 'README.md'), '/home/runner/work/demo /home/lab/src /home/build/x\n');
+  const r = run('scan');
+  assert.equal(r.status, 0, r.stdout); assert.match(r.stdout, /CLEAN/);
+});
