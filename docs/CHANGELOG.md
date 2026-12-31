@@ -6,6 +6,11 @@ so removing one is a major version.
 
 ## [Unreleased]
 
+### Added
+
+- `icesuite locks`: compares repositories' `Cargo.lock` files, or checks libraries against the bundle that links them
+  (`--base`).
+
 ## [1.3.2] - 2026-12-30
 
 A fix to `pii scan` and `pii fix` with named paths, so a patch release. No upgrade steps; a scan that read nothing

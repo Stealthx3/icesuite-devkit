@@ -16,6 +16,7 @@ A command's flags and output format are its API: removing one is a major version
 | [`repo-check`](#repo-check) | `scripts/repo-check.mjs` | Repo Structure Standard v1.1 |
 | [`postmortem`](#postmortem) | `scripts/postmortem.mjs` | Post-Mortem Standard v1.1 |
 | [`audit`](#audit) | ai-assets `tools/asset-audit` | all |
+| [`locks`](#locks) | — | — |
 | [`init`](#init), [`update`](#update), [`doctor`](#doctor) | copying files by hand | — |
 
 ## lab
@@ -100,6 +101,20 @@ public repository) before every push, tag and release.
 - `scan <paths…>` and `fix <paths…>` read each path where it is, inside the repository or not, so
   `icesuite pii scan /tmp/release-pkg` checks a release package; a folder is scanned whole. A path that does
   not exist, or names nothing that can be scanned, exits 2 with a message on stderr, never CLEAN (1.3.2).
+
+## locks
+
+```bash
+icesuite locks [--base <repo or Cargo.lock>] <repo or Cargo.lock>…
+```
+
+Compares the `Cargo.lock` files of repositories whose crates end up in one program. A bundle links the versions its own
+lock file names, so the libraries in it should be tested with those.
+
+- `--base icecaps audiocaps displaycaps inputcaps` lists each shared crate of which a library locks a version the
+  bundle doesn't (marked `*`). The bundle may hold more versions, for crates of its own.
+- Without `--base` it lists every crate that two or more of the files lock differently.
+- Exit 0: nothing differs. 1: something does. 2: usage, or a file that can't be read or holds no crates.
 
 ## repo-check
 
