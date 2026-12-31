@@ -102,9 +102,11 @@ test('pii gap: /root in a scanned file is a home directory', { todo: 'no rule co
   assert.equal(run('scan').status, 1);
 });
 
-test('pii: CI and lab home directories pass a source scan, on purpose (a release archive needs its own rule)', () => {
+// The scanning machine's own home is always a finding, so a CI build path is caught on the CI runner and
+// passes elsewhere: the answer depends on where the scan runs. These two are nobody's home.
+test('pii: build machines\' home directories pass a source scan, on purpose (a release archive needs its own rule)', () => {
   const { repo, run } = setup({ version: 1 });
-  fs.writeFileSync(path.join(repo, 'README.md'), '/home/runner/work/demo /home/lab/src /home/build/x\n');
+  fs.writeFileSync(path.join(repo, 'README.md'), '/home/docker/src /home/build/x\n');
   const r = run('scan');
   assert.equal(r.status, 0, r.stdout); assert.match(r.stdout, /CLEAN/);
 });
