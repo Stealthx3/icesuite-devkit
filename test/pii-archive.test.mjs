@@ -62,6 +62,7 @@ const tgz = (entries, o) => zlib.gzipSync(tarOf(entries, o));
 test('archive: a clean release is CLEAN, with the number of files read', () => {
   const r = check('demo.tar.gz', tgz([['demo/bin/demo', elf('nothing personal')], ['demo/README.md', 'hello\n']]));
   assert.equal(r.status, 0, r.stdout + r.stderr); assert.match(r.stdout, /CLEAN · 0 fail · 0 warn · 2 file\(s\) read · rules only/);
+  for (const tiny of ['', 'x', 'PK', '\x1f\x8b']) assert.equal(check('tiny.tar', tarOf([['t', tiny]])).status, 0, JSON.stringify(tiny));
 });
 
 test('archive: a home directory is refused wherever it is, build machines included', () => {
@@ -118,6 +119,9 @@ test('archive: every finding counts, past the 60 the scanner lists', () => {
   const entries = Array.from({ length: 150 }, (_, i) => [`f${i}.txt`, NAME]);
   const r = check('a.tar.gz', tgz(entries), { identity: { version: 1, names: [NAME] }, args: ['--all'] });
   dirty(r, /150 fail/); assert.equal((r.stdout.match(/\[names\]/g) || []).length, 150);
+  // In one file: a name behind 200 other hits is still found.
+  const mails = Array.from({ length: 200 }, (_, i) => `someone${i}@vendor.invalid`).join('\n');
+  dirty(check('b.tar.gz', tgz([['notes.txt', mails + '\n' + NAME + '\n']]), { identity: { version: 1, names: [NAME] }, args: ['--all'] }), /notes\.txt \[names\]/);
 });
 
 test("archive: the project's allow list applies, its skip list doesn't; an owner in the tar is a warning", () => {
