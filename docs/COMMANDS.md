@@ -199,12 +199,23 @@ release through `npx`. A shim from an older devkit is replaced with the current 
 ## update
 
 ```bash
-icesuite update [--to X.Y.Z] [--yes] [--allow-downgrade]
+icesuite update [--to X.Y.Z] [--yes] [--allow-downgrade] [--standards [NAME,…]]
 ```
 
 Shows the changelog between the pin and this devkit's version, then moves the pin (asks, or `--yes`).
 To move to a newer devkit, run that version's `update`:
 `npx -y --package=https://github.com/Stealthx3/icesuite-devkit/releases/download/vX.Y.Z/icesuite-devkit-X.Y.Z.tgz icesuite update`.
+
+`--standards` also brings the repository's copies of the standards to the versions this devkit carries: those in
+`docs/standards/` (or the root), a script copied from one into `scripts/`, and their versions in `.icesuite.json`.
+`--standards pii-redaction` updates only that one. The pin moves with it, because a shim runs the pinned devkit; a
+repository without `.icesuite.json` has no pin, and only its copies change.
+
+- It replaces an older version of a standard, and a script that is a known copy. **KEPT** marks what it leaves alone:
+  a newer version, a file edited here, or a difference listed in `audit.intended`. It adds no standard the repository
+  doesn't have.
+- It never edits `CLAUDE.md`; it prints the lines there that still name the old version.
+- After a new PII Redaction Standard it runs the new scanner and shows what it finds.
 
 ## doctor
 
