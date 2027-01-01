@@ -8,6 +8,10 @@ so removing one is a major version.
 
 ### Added
 
+- `icesuite pii archive <release file…>`: the PII check for a release file. `pii scan` on an unpacked release skipped
+  compiled files without a word and large text files with only a warning. This command unpacks the file, archives
+  inside archives included, and gives the text of every file to the standard's scanner. It refuses any home
+  directory, a build machine's too, and fails on anything it can't read. No private identity file is needed.
 - `lab up` refuses a guest beyond the third unless 32 GB of memory are available (`LAB_EXTRA_GUEST_MB`, default 32768;
   0 turns it off). It applies only where `lab.maxGuests` allows more than three, and matches icesuite-lab's rule.
 
