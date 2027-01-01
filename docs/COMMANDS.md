@@ -231,9 +231,10 @@ To move to a newer devkit, run that version's `update`:
 `--standards pii-redaction` updates only that one. The pin moves with it, because a shim runs the pinned devkit; a
 repository without `.icesuite.json` has no pin, and only its copies change.
 
-- It replaces an older version of a standard, and a script that is a known copy. **KEPT** marks what it leaves alone:
-  a newer version, a file edited here, or a difference listed in `audit.intended`. It adds no standard the repository
-  doesn't have.
+- It replaces a published text of an older version, and a script that is a known copy (`lib/known-copies.json`).
+  **KEPT** marks what it leaves alone: a newer version, a file edited here, whatever its version, or a difference
+  listed in `audit.intended`. A script stays with a standard that is kept. Bring an edited file up to date by hand. It
+  adds no standard the repository doesn't have.
 - It never edits `CLAUDE.md`; it prints the lines there that still name the old version.
 - After a new PII Redaction Standard it runs the new scanner and shows what it finds.
 
