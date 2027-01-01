@@ -17,6 +17,14 @@ so removing one is a major version.
 - `lab up` refuses a guest beyond the third unless 32 GB of memory are available (`LAB_EXTRA_GUEST_MB`, default 32768;
   0 turns it off). It applies only where `lab.maxGuests` allows more than three, and matches icesuite-lab's rule.
 
+### Changed
+
+- `tools/pii-scan.mjs` is the PII Redaction Standard v1.3 script, verbatim, and the standard is vendored at v1.3.
+  `pii scan` used to say CLEAN about files it didn't read. It now lists every compiled or binary file as a warning
+  and reads a text file over 5 MB in parts. **`/root/` followed by a name now fails**, like any home directory; a
+  harmless one goes in the `allow` list of `.pii-redaction.json`. `icesuite audit` and `init --shims` know the v1.2
+  copy.
+
 ## [1.3.2] - 2026-12-30
 
 A fix to `pii scan` and `pii fix` with named paths, so a patch release. No upgrade steps; a scan that read nothing
