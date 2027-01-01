@@ -10,6 +10,10 @@ so removing one is a major version.
 
 - `icesuite locks`: compares repositories' `Cargo.lock` files, or checks libraries against the bundle that links them
   (`--base`).
+- `icesuite pii archive <release file…>`: the PII check for a release file. `pii scan` on an unpacked release skipped
+  compiled files without a word and large text files with only a warning. This command unpacks the file, archives
+  inside archives included, and gives the text of every file to the standard's scanner. It refuses any home
+  directory, a build machine's too, and fails on anything it can't read. No private identity file is needed.
 
 ## [1.3.2] - 2026-12-30
 
