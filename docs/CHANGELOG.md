@@ -6,6 +6,13 @@ so removing one is a major version.
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-31
+
+New commands and options, and the PII Redaction Standard v1.3. Nothing is removed. Upgrade notes: `pii scan` now fails
+on a path inside `/root`, so a repository with a harmless one adds it to `allow` in `.pii-redaction.json`; compiled
+files appear as warnings, which don't fail a scan. `icesuite update --standards` brings a repository's copied
+standards along.
+
 ### Added
 
 - `icesuite locks`: compares repositories' `Cargo.lock` files, or checks libraries against the bundle that links them
