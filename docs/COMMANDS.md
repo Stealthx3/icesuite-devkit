@@ -16,6 +16,7 @@ A command's flags and output format are its API: removing one is a major version
 | [`repo-check`](#repo-check) | `scripts/repo-check.mjs` | Repo Structure Standard v1.1 |
 | [`postmortem`](#postmortem) | `scripts/postmortem.mjs` | Post-Mortem Standard v1.1 |
 | [`audit`](#audit) | ai-assets `tools/asset-audit` | all |
+| [`locks`](#locks) | — | — |
 | [`init`](#init), [`update`](#update), [`doctor`](#doctor) | copying files by hand | — |
 
 ## lab
@@ -131,6 +132,20 @@ text files over 5 MB with a warning. `pii archive` reads them.
   they count too. Allow each one the project has looked at in `.pii-redaction.json`.
 - **Time:** a second for a small release; about 13 minutes for a 200 MB Flatpak with 65,000 files.
 - **What it can't see:** accented names in compiled files, and data a program compresses or encrypts in its own way.
+
+## locks
+
+```bash
+icesuite locks [--base <repo or Cargo.lock>] <repo or Cargo.lock>…
+```
+
+Compares the `Cargo.lock` files of repositories whose crates end up in one program. A bundle links the versions its own
+lock file names, so the libraries in it should be tested with those.
+
+- `--base icecaps audiocaps displaycaps inputcaps` lists each shared crate of which a library locks a version the
+  bundle doesn't (marked `*`). The bundle may hold more versions, for crates of its own.
+- Without `--base` it lists every crate that two or more of the files lock differently.
+- Exit 0: nothing differs. 1: something does. 2: usage, or a file that can't be read or holds no crates.
 
 ## repo-check
 
