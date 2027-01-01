@@ -16,6 +16,10 @@ so removing one is a major version.
   directory, a build machine's too, and fails on anything it can't read. No private identity file is needed.
 - `lab up` refuses a guest beyond the third unless 32 GB of memory are available (`LAB_EXTRA_GUEST_MB`, default 32768;
   0 turns it off). It applies only where `lab.maxGuests` allows more than three, and matches icesuite-lab's rule.
+- `icesuite update --standards [NAME,…]`: brings a repository's copied standards, a script copied from one and the
+  versions in `.icesuite.json` to what this devkit carries, along with the pin. It keeps files edited in the
+  repository, never edits `CLAUDE.md`, and runs the new scanner after a new PII standard. The package now ships
+  `docs/standards/`.
 
 ### Changed
 
