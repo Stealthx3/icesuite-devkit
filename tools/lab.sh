@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # lab.sh — VM Lab Standard v1.6 (icesuite-devkit: `icesuite lab`). Manage libvirt lab guests for this project.
-# Usage: icesuite lab (or scripts/lab.sh) <doctor|up|view|ip|ssh|exec|push|run|pull|put|snap|revert|snaps|down|destroy|list|hook> [args]
+# Usage: icesuite lab (or scripts/lab.sh) <doctor|up|view|ip|ssh|exec|push|run|pull|put|snap|revert|snaps|down|destroy|list|hook|trim> [args]
 #   up [role]            create/start lab-<project>-<role> (default role: main)
 #   view [role]          open the guest's console in Virtual Machine Manager
 #   exec [-r role] CMD   run CMD in guest (in $LAB_DEST), mirrored to the live console
@@ -9,6 +9,7 @@
 #   snap NAME [role] / revert NAME [role] / snaps [role]
 #   down [role] / destroy role / list
 #   hook [role]          rewrite the guest's live-console hook (guests made before v1.6)
+#   trim [role]          give the blocks a shut-off guest no longer uses back to the pool's drive
 set -euo pipefail
 
 ROOT="${LAB_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"   # icesuite sets LAB_ROOT to the project root
@@ -49,7 +50,12 @@ SSH_OPTS=(-i "$KEY" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null 
 
 die() { echo "lab: $*" >&2; exit 1; }
 name_of() { echo "lab-${LAB_PROJECT}-${1:-main}"; }
-guard() { [[ "$1" == lab-* ]] || die "refusing to touch non-lab domain '$1'"; }
+guard() {
+  [[ "$1" == lab-* ]] || die "refusing to touch non-lab domain '$1'"
+  local l; l="$(trim_lock "$1")"   # icesuite: nobody else uses a guest while `trim` has it
+  [ -n "${TRIMMING:-}" ] || [ ! -e "$l" ] || flock -n -s "$l" true || die "$1 is being trimmed (icesuite lab trim): try again when it is off"
+}
+trim_lock() { echo "${XDG_STATE_HOME:-$HOME/.local/state}/icesuite/lab/$1.trim.lock"; }
 exists() { V dominfo "$1" >/dev/null 2>&1; }
 state() { V domstate "$1" 2>/dev/null | head -n1; }
 
@@ -140,6 +146,18 @@ check_guest_space() { # NAME — warns (never stops) when the guest is under LAB
   free="$(guest_free_gb "$1")"
   [[ "$free" =~ ^[0-9]+$ ]] || return 0
   (( free >= floor )) || echo "lab: warning: $1 has ${free} GB free inside the guest, under LAB_GUEST_FREE_GB=${floor}: builds may fail on a full disk. Free space in the guest first (build output, caches)." >&2
+}
+
+# icesuite: a guest's disks, one line each: "TARGET DISCARD FILE", DISCARD being unmap when blocks the guest frees go
+# back to the pool's drive, else "-".
+guest_disks() {
+  V dumpxml --inactive "$1" 2>/dev/null | awk '
+    function val(k) { return match($0, " " k "=[\047\"][^\047\"]*") ? substr($0, RSTART + length(k) + 3, RLENGTH - length(k) - 3) : "" }
+    /<disk / { on = (val("device") == "disk" || val("device") == ""); t = "?"; d = "-"; f = "?" }
+    on && /<driver / { if (val("discard") == "unmap") d = "unmap" }
+    on && /<source / && f == "?" { f = val("file") val("volume"); sub(".*/", "", f) }
+    on && /<target / { t = val("dev") }
+    /<\/disk>/ { if (on) print t, d, f; on = 0 }'
 }
 
 check_ram() {
@@ -249,6 +267,14 @@ cmd_doctor() {
           || wa "guest $g: ${gf} GB free inside, under LAB_GUEST_FREE_GB=${LAB_GUEST_FREE_GB:-5}: builds may fail"
       else wa "guest $g: can't read its free space"; fi
     done < <(V list --name --state-running 2>/dev/null)
+  fi
+  if [ "$LAB_KIND" = vm ] && [ "${LAB_CHECK_DISCARD:-1}" != 0 ]; then # icesuite: guests made before 1.2.0, or put back to a snapshot from before, keep freed blocks
+    local dg dd
+    while read -r dg; do
+      [[ "$dg" == "lab-${LAB_PROJECT}-"* ]] || continue
+      dd="$(guest_disks "$dg" | awk '$2 != "unmap" {print $1}' | paste -sd, -)"
+      [ -z "$dd" ] || wa "guest $dg: disk $dd has no discard=unmap, so blocks freed inside stay in the pool: icesuite lab trim ${dg#"lab-${LAB_PROJECT}-"} (while it is off) sets it and frees them"
+    done < <(V list --all --name 2>/dev/null)
   fi
   [ "$LAB_POOL" = default ] && no "LAB_POOL=default: lab disks belong in the VMDisks pool (§4)"
   if [ "$LAB_KIND" = vm ]; then
@@ -421,8 +447,68 @@ cmd_hook() { # rewrite the guest's live-console hook from user_data (guests made
   echo "hook: $n updated; it applies from the next login (reboot the guest to restart a stuck desktop login)"
 }
 
+# icesuite: trim [role] — off, discard=unmap on the disk if it isn't there, start, fstrim, off, and the sizes before
+# and after. Snapshots stay, and keep the blocks they need. No free-space floor here: this is how space is made.
+gib() { awk -v b="$1" 'BEGIN {printf "%.1f", b / 1073741824}'; }
+trim_sizes() { echo "$(( $(stat -c '%b * %B' "$1") )) $(df -B1 --output=avail "$(dirname "$1")" | tail -1 | tr -d ' ')"; }
+trim_check() { # PATH WHEN — qemu-img check; leaked clusters only waste space, anything else stops
+  local out rc=0
+  [ -r "$1" ] || { echo "trim: no qemu-img check $2: $1 isn't readable for you"; return 0; }
+  out="$(qemu-img check "$1" 2>&1)" || rc=$?
+  case $rc in
+    0) echo "trim: qemu-img check $2: no errors" ;;
+    3) echo "trim: qemu-img check $2: leaked clusters, no damage" ;;
+    *) printf '%s\n' "$out" >&2; die "trim: qemu-img check $2 failed (exit $rc)" ;;
+  esac
+}
+trim_end() { # however it ends, the guest it started goes off again
+  [ -n "${TRIM_ON:-}" ] && [ "$(state "$TRIM_ON")" != "shut off" ] || return 0
+  cmd_down "$TRIM_ROLE" || echo "lab: trim: $TRIM_ON may still be running: icesuite lab down $TRIM_ROLE" >&2
+}
+cmd_trim() {
+  local role="${1:-main}" n lock disks dev dis file path before after diff
+  n="$(name_of "$role")"; guard "$n"
+  [ "$LAB_KIND" = vm ] || die "trim: only for VMs"
+  exists "$n" || die "$n does not exist"
+  lock="$(trim_lock "$n")"; mkdir -p "$(dirname "$lock")"
+  exec 9>>"$lock"; flock -n 9 || die "$n is being trimmed already"
+  TRIMMING=1 TRIM_ROLE="$role"
+  [ "$(state "$n")" = "shut off" ] || die "trim: $n is $(state "$n"); somebody may be using it. Shut it down first (icesuite lab down $role)"
+  ! LC_ALL=C V dominfo "$n" | grep -q '^Managed save: *yes' || die "trim: $n has a saved state, which would start with the old settings; start it and shut it down first"
+  disks="$(guest_disks "$n")"
+  [ "$(grep -c . <<<"$disks")" = 1 ] || die "trim: $n has not exactly one disk; nothing was changed"
+  read -r dev dis file <<<"$disks"
+  [ "$file" = "$n.qcow2" ] || die "trim: the disk of $n is $file, not $n.qcow2; nothing was changed"
+  path="$(V vol-path --pool "$LAB_POOL" "$file")" && [ -f "$path" ] || die "trim: $file is not in pool $LAB_POOL on this machine"
+  check_guests; check_ram
+  trim_check "$path" before
+  before="$(trim_sizes "$path")"
+  if [ "$dis" != unmap ]; then
+    command -v virt-xml >/dev/null || die "trim: virt-xml not installed (package virtinst)"
+    diff="$(LC_ALL=C virt-xml --connect "$URI" "$n" --edit "target=$dev" --disk driver.discard=unmap --print-diff)" || die "trim: virt-xml can't make the change"
+    diff="$(grep -E '^[-+]' <<<"$diff" | grep -vE '^(---|\+\+\+) ' || true)"
+    [ "$(grep -c '^-' <<<"$diff")" = 1 ] && [ "$(grep -c '^+' <<<"$diff")" = 1 ] && [[ "$diff" == *discard=* ]] ||
+      die "trim: setting discard=unmap would change more than one line of $n; nothing was changed:
+$diff"
+    virt-xml --connect "$URI" "$n" --edit "target=$dev" --disk driver.discard=unmap --define >/dev/null
+    [ "$(guest_disks "$n")" = "$dev unmap $file" ] || die "trim: discard=unmap is not in the definition of $n after the change"
+    echo "trim: set discard=unmap on $dev of $n"
+  fi
+  trap trim_end EXIT; TRIM_ON="$n"
+  V start "$n" >/dev/null; wait_ssh "$n"
+  gexec "$n" "sudo -n fstrim -av" || die "trim: fstrim failed in $n"
+  cmd_down "$role"
+  [ "$(state "$n")" = "shut off" ] || die "trim: $n is not off"
+  TRIM_ON=''
+  trim_check "$path" after
+  after="$(trim_sizes "$path")"
+  echo "trim: $n: file $(gib "${before% *}") -> $(gib "${after% *}") GiB, pool drive $(gib "${before#* }") -> $(gib "${after#* }") GiB free"
+  dis="$(V snapshot-list "$n" --name 2>/dev/null | grep -c . || true)"
+  [ "$dis" = 0 ] || echo "trim: its $dis snapshot(s) are kept. Blocks that were in use when one was taken come free only when it is deleted; going back to one can undo discard=unmap (doctor says so)"
+}
+
 c="${1:-}"; shift || true
 case "$c" in
-  doctor|up|view|ip|ssh|exec|push|run|pull|put|snap|revert|snaps|down|destroy|list|hook) "cmd_$c" "$@" ;;
-  *) sed -n '2,11p' "$0"; exit 2 ;;
+  doctor|up|view|ip|ssh|exec|push|run|pull|put|snap|revert|snaps|down|destroy|list|hook|trim) "cmd_$c" "$@" ;;
+  *) sed -n '2,12p' "$0"; exit 2 ;;
 esac

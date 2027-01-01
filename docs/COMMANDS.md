@@ -30,6 +30,7 @@ icesuite lab push [role] | pull GUEST_PATH HOST_DIR [role] | put HOST_PATH GUEST
 icesuite lab snap NAME [role] | revert NAME [role] | snaps [role]
 icesuite lab ip [role] | ssh [role] | view [role] | down [role] | destroy ROLE | list
 icesuite lab hook [role]                 # rewrite the guest's live-console hook (guests made before devkit's fix)
+icesuite lab trim [role]                 # give a shut-off guest's unused disk blocks back to the pool's drive
 ```
 
 Reads the project's `lab.env` (or the file `.icesuite.json` → `lab.env` names; `LAB_ENV=lab.lxc.env` picks
@@ -64,8 +65,14 @@ exist, `machine.json` wins.
   a command: a full guest disk otherwise shows up only as a terse apt, dpkg or cargo error deep in a build.
 - `up` keeps the pool's drive above a free-space floor (`LAB_FREE_FLOOR_GB`, default 40 GB, counting the new disk's
   `LAB_DISK_GB`) and says why when it refuses. `doctor` shows the drive's free space. New guests' disks use
-  `discard=unmap`, so `fstrim` inside a guest returns space to the pool; for an older guest, run
-  `virt-xml <guest> --edit --disk discard=unmap` while it's shut off.
+  `discard=unmap`, so `fstrim` inside a guest returns space to the pool.
+- `trim` gives the blocks a guest no longer uses back to the pool's drive, without copying the disk. It sets
+  `discard=unmap` if the guest was made before that, starts the guest, runs `fstrim -av` in it, shuts it down and
+  prints the size of the disk file and the drive's free space, before and after. Snapshots stay, and
+  blocks that were in use when one was taken come free only when it is deleted. It refuses unless the guest is shut off, and other `icesuite lab` commands refuse the guest until it is done.
+  `qemu-img check` runs before and after if you can read the disk file; otherwise `trim` says that it didn't.
+- `doctor` warns about this project's guests whose disk lacks `discard=unmap` (`LAB_CHECK_DISCARD=0` turns it off).
+  Going back to an older snapshot can bring such a definition back.
 
 The script is `tools/lab.sh`, the VM Lab Standard's §10 text with the changes listed in `tools/ORIGINS.md`.
 

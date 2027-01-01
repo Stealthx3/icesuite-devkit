@@ -31,8 +31,8 @@ function run(script, proj, args, extraEnv = {}) {
   const log = path.join(proj, `stub-${path.basename(script)}-${args.join('_').replace(/\W/g, '')}.log`);
   fs.writeFileSync(log, '');
   let file = script; const env = {
-    // The free-space floor and guest-space check are devkit's own additions (tools/ORIGINS.md): off here, so old and new compare alike.
-    PATH: `${STUBS}:/usr/bin:/bin`, HOME: proj, STUB_LOG: log, LANG: 'C', LAB_FREE_FLOOR_GB: '0', LAB_GUEST_FREE_GB: '0', ...extraEnv,
+    // The free-space floor, guest-space check and discard check are devkit's own additions (tools/ORIGINS.md): off here, so old and new compare alike.
+    PATH: `${STUBS}:/usr/bin:/bin`, HOME: proj, STUB_LOG: log, LANG: 'C', LAB_FREE_FLOOR_GB: '0', LAB_GUEST_FREE_GB: '0', LAB_CHECK_DISCARD: '0', ...extraEnv,
   };
   if (script === NEW) env.LAB_ROOT = proj;
   else { file = path.join(proj, 'scripts', 'lab.sh'); fs.copyFileSync(script, file); fs.chmodSync(file, 0o755); }
@@ -111,13 +111,13 @@ test('lab put: new = AudioCaps copies (master has no put)', () => {
   assert.equal(run(OLD.master, proj, args, env).status, 2, 'master prints usage for put');
 });
 
-test('lab usage: only the header text and the hook line differ (names icesuite lab, put and hook)', () => {
+test('lab usage: only the header text and the hook and trim lines differ (names icesuite lab, put, hook and trim)', () => {
   const proj = project(ENV('VMDisks'));
   const n = run(NEW, proj, ['nope']), o = run(OLD.audiocapsLocal, proj, ['nope']);
   assert.equal(n.status, 2); assert.equal(o.status, 2);
   assert.match(n.out, /icesuite lab/); assert.match(n.out, /^# {3}hook \[role\]/m);
-  // The old copies also printed `set -euo pipefail` (usage ran to line 12); the new usage ends with the hook line.
-  const strip = (s) => s.split('\n').slice(2).filter((l) => !/^# {3}hook |^set -euo pipefail$/.test(l)).join('\n').trimEnd();
+  // The old copies also printed `set -euo pipefail` (usage ran to line 12); the new usage ends with the trim line.
+  const strip = (s) => s.split('\n').slice(2).filter((l) => !/^# {3}(hook|trim) |^set -euo pipefail$/.test(l)).join('\n').trimEnd();
   assert.equal(strip(n.out), strip(o.out));
 });
 
