@@ -39,6 +39,8 @@ exist, `machine.json` wins.
 - `LAB_BASE=<name>` in `lab.env` picks a base volume named in `machine.json` → `lab.bases`.
 - `machine.json` → `lab.maxGuests` makes `up` refuse a guest beyond that many running `lab-*` guests on the host;
   `lab.maxGuestsIgnore` (patterns such as `lab-ti-*`) leaves other projects' guests out of that count.
+  With `maxGuests` above 3, a guest beyond the third also needs 32 GB available (`LAB_EXTRA_GUEST_MB`, default
+  32768; 0 turns it off), the rule icesuite-lab's `win11-dev.sh` has.
   The count covers `lab-*` guests on `LAB_URI` only. A suite guest elsewhere, such as one on `qemu:///session` or
   without the `lab-` prefix, isn't seen: count those by hand (`virsh -c qemu:///session list`) before `up`.
   This guest cap is a devkit feature, not part of the VM Lab Standard (the owner, 12 Dec): the stand-alone
