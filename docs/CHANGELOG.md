@@ -6,6 +6,13 @@ so removing one is a major version.
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-31
+
+New commands and options, and the PII Redaction Standard v1.3. Nothing is removed. Upgrade notes: `pii scan` now fails
+on a path inside `/root`, so a repository with a harmless one adds it to `allow` in `.pii-redaction.json`; compiled
+files appear as warnings, which don't fail a scan. `icesuite update --standards` brings a repository's copied
+standards along.
+
 ### Added
 
 - `icesuite locks`: compares repositories' `Cargo.lock` files, or checks libraries against the bundle that links them
@@ -17,9 +24,9 @@ so removing one is a major version.
 - `lab up` refuses a guest beyond the third unless 32 GB of memory are available (`LAB_EXTRA_GUEST_MB`, default 32768;
   0 turns it off). It applies only where `lab.maxGuests` allows more than three, and matches icesuite-lab's rule.
 - `icesuite update --standards [NAME,…]`: brings a repository's copied standards, a script copied from one and the
-  versions in `.icesuite.json` to what this devkit carries, along with the pin. It keeps files edited in the
-  repository, never edits `CLAUDE.md`, and runs the new scanner after a new PII standard. The package now ships
-  `docs/standards/`.
+  versions in `.icesuite.json` to what this devkit carries, along with the pin. It replaces only
+  published texts, so a file edited in the repository is kept, whatever its version. It never edits `CLAUDE.md`, and
+  it runs the new scanner after a new PII standard. The package now ships `docs/standards/`.
 
 ### Changed
 

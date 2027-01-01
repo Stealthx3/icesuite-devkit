@@ -14,3 +14,4 @@ Never edited. Origins are in `tools/ORIGINS.md`.
 | `lab.audiocaps-local.sh` | AudioCaps `scripts/lab.sh` on local `main` (the 3 unpushed 21 Nov commits: VMDisks default and `doctor` check) |
 | `progress.icefin.mjs` | IceFin Player `scripts/progress.mjs` (per-phase fills, current phase, badge) |
 | `progress.audiocaps.mjs` | AudioCaps `scripts/progress.mjs` = PROGRESS-BAR-STANDARD v1 §8 |
+| `pii-redaction-standard.v1.md` | PII-REDACTION-STANDARD v1, the published text, which `icesuite update --standards` must recognize |

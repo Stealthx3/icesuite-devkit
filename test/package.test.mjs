@@ -8,7 +8,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { changelog, between } from '../lib/update.mjs';
 import { shimText } from '../lib/shims.mjs';
-import { ownStandards } from '../lib/standards.mjs';
+import { ownStandards, planStandards } from '../lib/standards.mjs';
+import { knownStandards, sha256 } from '../lib/shims.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const BIN = path.resolve(here, '../bin/icesuite.mjs');
@@ -348,7 +349,7 @@ test('update --standards: older copies, a copied script, the manifest; what was 
   const own = ownStandards(), P = 'PII-REDACTION-STANDARD', V = 'VM-LAB-STANDARD', now = own[P].version;
   const make = (manifest) => {
     const d = repo({ manifest }); fs.mkdirSync(path.join(d, 'docs/standards'), { recursive: true }); fs.mkdirSync(path.join(d, 'scripts'));
-    fs.writeFileSync(path.join(d, `docs/standards/${P}.md`), '# PII Redaction Standard (v1)\n\nold\n');
+    fs.copyFileSync(path.join(here, 'golden/old/pii-redaction-standard.v1.md'), path.join(d, `docs/standards/${P}.md`));
     fs.writeFileSync(path.join(d, `docs/standards/${V}.md`), own[V].text + 'a line of our own\n');
     fs.copyFileSync(path.join(here, 'golden/old/lab.master-v1.2.sh'), path.join(d, 'scripts/lab.sh')); fs.chmodSync(path.join(d, 'scripts/lab.sh'), 0o755);
     fs.writeFileSync(path.join(d, 'CLAUDE.md'), `- \`${P}.md\` (v1)\n- \`${V}.md\` (v1)\n`);
@@ -357,7 +358,7 @@ test('update --standards: older copies, a copied script, the manifest; what was 
   const read = (d, f) => fs.readFileSync(path.join(d, f), 'utf8');
   let d = make({ devkit: '1.0.0', standards: { [P]: 'v1', [V]: 'v1' } });
   let r = run(d, ['update', '--standards']);
-  assert.equal(r.status, 1); assert.match(r.stdout, /update docs\/standards\/PII-REDACTION-STANDARD\.md: v1 → /); assert.match(read(d, `docs/standards/${P}.md`), /old/, 'nothing changes without --yes');
+  assert.equal(r.status, 1); assert.match(r.stdout, /update docs\/standards\/PII-REDACTION-STANDARD\.md: v1 → /); assert.match(read(d, `docs/standards/${P}.md`), /\(v1\)/, 'nothing changes without --yes');
   r = run(d, ['update', '--standards', '--yes']); assert.equal(r.status, 0, r.stderr);
   const m = JSON.parse(read(d, '.icesuite.json'));
   assert.equal(m.devkit, VERSION); assert.equal(m.standards[P], now); assert.equal(m.standards[V], 'v1', 'a kept file keeps its entry');
@@ -373,6 +374,24 @@ test('update --standards: older copies, a copied script, the manifest; what was 
   assert.equal(read(d, `docs/standards/${P}.md`), own[P].text); assert.doesNotMatch(r.stdout, /^ {2}(update|same|KEPT) +scripts\/lab\.sh/m); assert.ok(!fs.existsSync(path.join(d, '.icesuite.json')));
   r = run(d, ['update', '--standards', 'no-such']); assert.equal(r.status, 2); assert.match(r.stderr, /carries no NO-SUCH-STANDARD/);
   assert.equal(run(d, ['update', '--standards', '--to', '0.0.1']).status, 2);
+});
+
+test('update --standards: an older standard somebody edited is kept, and its script with it', () => {
+  const P = 'PII-REDACTION-STANDARD', rel = `docs/standards/${P}.md`, old = fs.readFileSync(path.join(here, 'golden/old/pii-redaction-standard.v1.md'), 'utf8');
+  const d = repo({ manifest: { devkit: '1.0.0', standards: { [P]: 'v1' } } });
+  fs.mkdirSync(path.join(d, 'docs/standards'), { recursive: true }); fs.mkdirSync(path.join(d, 'scripts'));
+  fs.writeFileSync(path.join(d, rel), old + 'a line of our own\n'); fs.writeFileSync(path.join(d, 'scripts/pii-scan.mjs'), 'an old copy\n');
+  const r = run(d, ['update', '--standards', '--yes']); assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /KEPT {3}docs\/standards\/PII-REDACTION-STANDARD\.md: v1 is older, but not a text this devkit knows: edited here\?/);
+  assert.match(r.stdout, /KEPT {3}scripts\/pii-scan\.mjs: stays with PII-REDACTION-STANDARD/);
+  assert.equal(fs.readFileSync(path.join(d, rel), 'utf8'), old + 'a line of our own\n');
+  assert.equal(JSON.parse(fs.readFileSync(path.join(d, '.icesuite.json'), 'utf8')).standards[P], 'v1');
+  fs.writeFileSync(path.join(d, rel), old); assert.equal(planStandards(d, [P])[0].action, 'write', 'the published text is replaced');
+});
+
+test('update --standards: lib/known-copies.json lists the text of every standard carried here', () => {
+  // A release that vendors a new version adds its checksum, or the next devkit would take this text for an edited one.
+  for (const [name, s] of Object.entries(ownStandards())) assert.ok(knownStandards()[name]?.includes(sha256(s.text)), name);
 });
 
 test('update --standards: the package carries them', () => {

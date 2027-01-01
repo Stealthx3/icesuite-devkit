@@ -1,5 +1,5 @@
 {
-  "description": "SHA-256 of every copy of each tool found in the IceSuite repositories' histories (29 Nov 2026), plus later standard masters (VM Lab v1.4 and v1.6 §10, Progress Bar v1.1, Repo Structure v1.1, Post-Mortem v1.1, PII Redaction v1.1 and v1.2). icesuite init --shims replaces only copies listed here (or identical to devkit's own); icesuite audit uses them to tell a known retired copy from a local edit.",
+  "description": "SHA-256 of every copy of each tool found in the IceSuite repositories' histories (29 Nov 2026), plus later standard masters (VM Lab v1.4 and v1.6 §10, Progress Bar v1.1, Repo Structure v1.1, Post-Mortem v1.1, PII Redaction v1.1 and v1.2). icesuite init --shims replaces only copies listed here (or identical to devkit's own); icesuite audit uses them to tell a known retired copy from a local edit. `standards`: every published text of the standards this devkit carries, by version, its own included.",
   "tools": {
     "lab.sh": [
       "07e23713df48b659d07c465ac7f23f4fd3035039d44d6f4b91f1e07ce19b481d",
@@ -31,6 +31,36 @@
     "postmortem.mjs": [
       "b7eaf7ff1620635929c416f0ca55ef9d693e948e4cd8373c0cd45aaac9b79180",
       "1c7190ba945aee4a81998862fa7a399b9a7fe8d1b156d927e553dff2238f96fa"
+    ]
+  },
+  "standards": {
+    "PII-REDACTION-STANDARD": [
+      "ad65223a67b4878c0e460226ee53270abb39bb2d277903adbdc10a2a6d59b923",
+      "59bb77b6b80369b6a0a767538c287ab984a6607c70e43df84d986187c042f1ba",
+      "5bd5be9941224ea79183fe491ce67cbe02a7cfdb285ae6d9799289bc998f9218",
+      "43703cffc6e86ab659aa6b9de7982cf4b0535668b487baec016e9041d6b9714d"
+    ],
+    "PROGRESS-BAR-STANDARD": [
+      "fd631f635169e54a3fbf44b53c55ceb6ec081bc60c53943359e80b7d8f6b5e7e",
+      "29e7108505db0e280baabf3435427a970872e9db7a97ed659657e91ecd75988d"
+    ],
+    "REPO-STRUCTURE-STANDARD": [
+      "5812f5a74f904a259a2e3b89df89b38ef7545e5295ddffb034111198128812b9",
+      "652290cb95f1b5b6b7e5328d12259e178894c26ef772344bd9c1170fbce0a317"
+    ],
+    "TOKEN-USAGE-OPTIMIZATION-STANDARD": [
+      "83e8f04fdd156e2b04902225bd6d82b358b73b03afde7e9eca860ba6158478da",
+      "ebd7276b14daaa621712ef5b0bade3e445c6f808b8b1856b93ad23d5d541af1c",
+      "ed1f626db78387da99a3d1c1ebf0b764883e91cb7835a3892fbaaff1abde3f9e"
+    ],
+    "VM-LAB-STANDARD": [
+      "6b8fb14e5f1cd483d79b90741d997698de193d3ff1a7b219cebdf9e3b402478f",
+      "77ed9f979c27615718310b171b1cf1350f8b73d2b317a1a9d50d2539b9c47a50",
+      "09ab5f9af5a44fb1a0552f76b70a90e44fbded7974ae0fb7e7a955ebb7738f19",
+      "7d269265168ecda7405c94468be8775307c875d88591205895f376613be78380",
+      "97bb7e9a1c5b83b0796d71fbc54ee676189c5eedc0cad3f29953ea4d1700342d",
+      "31b9393ba3ec4ab3dc437be85fb6e09c71e30f707e52af5e4ec5d188de998edb",
+      "005c2bee3fe32792d1d50e113b2b9f189fa547187301ba90610b1b0cfd7d1b78"
     ]
   }
 }
