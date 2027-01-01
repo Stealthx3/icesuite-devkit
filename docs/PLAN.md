@@ -45,3 +45,19 @@ is generated from the checkboxes below (Progress Bar Standard).
 ## Phase 5 — Maintenance (next devkit release)
 - [x] **5.1** `tools/progress.mjs`, `tools/repo-check.mjs` and `tools/postmortem.mjs` follow the Progress Bar, Repo Structure and Post-Mortem v1.1 phase parser (a phase ends at the next heading of the same or a higher level), with the golden tests updated; no repository's counts change today
 - [x] **5.2** `icesuite audit` compares devkit's own `tools/` with the scripts embedded in the ai-assets masters, apart from the changes `tools/ORIGINS.md` records; today it reads only a repository's `docs/standards/` and `scripts/`, so it missed `postmortem.mjs` falling behind v1.1
+
+## Phase 6 — After 1.4.0
+- [ ] **6.1** `icesuite threads`: the shared check that a library survives several threads using it for the first time at once. AudioCaps (`scripts/gate-threads.sh`), DisplayCaps and InputCaps each get their own first; this replaces them
+  - The project gives a program that takes the number of threads and the names of the parts to use, and starts all threads at the same moment. Each thread has a context of its own
+  - Many short processes, because only a process's first use counts. 300 by default: a fault that kills 1 process in 100 is then missed with a chance of 5 %
+  - glibc's per-thread cache is off (`GLIBC_TUNABLES=glibc.malloc.tcache_count=0`), or damage to the heap may not show. A second pass runs with the normal setting
+  - It runs all parts together, then each part alone, so that a death names its part. A second case has threads of the app use the same system libraries
+  - It can repeat a case with environment variables set or unset (`XAUTHORITY` was the switch for the libXau fault of 1 January 2027)
+  - Every death counts, by signal and message, with a core file and its backtrace. A missing tool or a missing device is a failure, not a skip
+  - A control first: a program that makes the mistake on purpose must be caught, or the check proves nothing
+  - One run under valgrind's helgrind, which fails on the functions the project names; system libraries report too many harmless races for more
+  - It runs in a lab guest or CI, never on the host
+- [ ] **6.2** `icesuite lab push`: a build in the guest notices every file that changed
+  - Push keeps each file's time. After a change of branch, a file can be new to the guest but older than the last build, and cargo then reuses the old part. Seen on 1 January 2027: AudioCaps' `main` didn't compile after `release/1.2.x`, both version 1.2.0
+  - Idea: compare contents and give only changed files the time of the push, so that unchanged parts stay built. Otherwise clear the build folder when the branch changes
+  - Until then: delete `target/` in the guest when changing between branches
