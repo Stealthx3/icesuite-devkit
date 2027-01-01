@@ -12,7 +12,7 @@ A command's flags and output format are its API: removing one is a major version
 | [`lab`](#lab) | `scripts/lab.sh` | VM Lab Standard v1.6 |
 | [`progress`](#progress) | `scripts/progress.mjs` | Progress Bar Standard v1.1 |
 | [`alert`](#alert) | `scripts/phone-alerts.mjs` | Phone Alerts Standard v1 |
-| [`pii`](#pii) | `scripts/pii-scan.mjs` | PII Redaction Standard v1.2 |
+| [`pii`](#pii) | `scripts/pii-scan.mjs` | PII Redaction Standard v1.3 |
 | [`repo-check`](#repo-check) | `scripts/repo-check.mjs` | Repo Structure Standard v1.1 |
 | [`postmortem`](#postmortem) | `scripts/postmortem.mjs` | Post-Mortem Standard v1.1 |
 | [`audit`](#audit) | ai-assets `tools/asset-audit` | all |
@@ -93,13 +93,16 @@ The Phone Alerts Standard's tool. The backup channel comes from `.claude/phone-a
 icesuite pii init | scan [paths…] | scan --staged | fix [paths…] [--apply] | history [--write-rewrite-files] | install-hooks
 ```
 
-The PII Redaction Standard v1.2 scanner (§10), verbatim. The identity file stays in
+The PII Redaction Standard v1.3 scanner (§10), verbatim. The identity file stays in
 `~/.config/pii-redaction/identity.json`, never in a repository. Run `scan` (and `history` for a new
 public repository) before every push, tag and release.
 
 - `scan <paths…>` and `fix <paths…>` read each path where it is, inside the repository or not, so
   `icesuite pii scan /tmp/release-pkg` checks a release package; a folder is scanned whole. A path that does
   not exist, or names nothing that can be scanned, exits 2 with a message on stderr, never CLEAN (1.3.2).
+- `scan` lists each compiled or binary file it doesn't read as a warning, which fails nothing, and reads a text
+  file over 5 MB in parts. `/root/` followed by a name fails like any home directory; for a harmless one, put the
+  value (`/root/` and that name) in the `allow` list, or `pii-scan: allow` on the line.
 
 ### pii archive
 
@@ -107,8 +110,8 @@ public repository) before every push, tag and release.
 icesuite pii archive <release file…> [--unread-ok 'GLOB']… [--all]
 ```
 
-The check for the file you publish. `pii scan` is for source trees: it skips compiled files without a word, and
-text files over 5 MB with a warning. `pii archive` reads them.
+The check for the file you publish. `pii scan` is for source trees: it only lists the compiled files it
+doesn't read. `pii archive` reads them.
 
 - **What it opens:** tar, zip, gzip, zstd, xz, bzip2, `.deb` and other ar archives, and Flatpak bundles, at any depth,
   plus a zip attached to a program. Inside files it reads PDB symbols, compressed ELF sections, PNG text and PDF streams.

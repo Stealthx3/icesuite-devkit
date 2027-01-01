@@ -13,6 +13,14 @@ so removing one is a major version.
   inside archives included, and gives the text of every file to the standard's scanner. It refuses any home
   directory, a build machine's too, and fails on anything it can't read. No private identity file is needed.
 
+### Changed
+
+- `tools/pii-scan.mjs` is the PII Redaction Standard v1.3 script, verbatim, and the standard is vendored at v1.3.
+  `pii scan` used to say CLEAN about files it didn't read. It now lists every compiled or binary file as a warning
+  and reads a text file over 5 MB in parts. **`/root/` followed by a name now fails**, like any home directory; a
+  harmless one goes in the `allow` list of `.pii-redaction.json`. `icesuite audit` and `init --shims` know the v1.2
+  copy.
+
 ## [1.3.2] - 2026-12-30
 
 A fix to `pii scan` and `pii fix` with named paths, so a patch release. No upgrade steps; a scan that read nothing

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// pii-scan.mjs — PII Redaction Standard v1.2. Node >=18, no dependencies. Run from the repo root.
+// pii-scan.mjs — PII Redaction Standard v1.3. Node >=18, no dependencies. Run from the repo root.
 //   node scripts/pii-scan.mjs init                      discover this machine's identifying values into the private identity file (outside the repo)
 //   node scripts/pii-scan.mjs scan [paths…]             scan the working tree (or given files/folders, anywhere) for PII; exit 1 on findings
 //   node scripts/pii-scan.mjs scan --staged             scan what is staged for commit (used by the pre-commit hook)
@@ -13,7 +13,7 @@ import os from 'node:os';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 
-const VERSION = 'v1.2';
+const VERSION = 'v1.3';
 const ROOT = process.cwd();
 const CONF_DIR = path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'pii-redaction');
 const IDENTITY = path.join(CONF_DIR, 'identity.json');
@@ -121,6 +121,7 @@ const PATTERNS = [
   { kind: 'ips', level: 'fail', re: /(?<![\w:.])(?:[0-9a-f]{1,4}:){2,7}(?::?[0-9a-f]{1,4}){1,7}(?![\w:])|(?<![\w:])fe80::[0-9a-f:]+(?![\w:])/gi,
     skip: (v) => docIP(v) || /^([0-9a-f]{2}:){5}[0-9a-f]{2}$/i.test(v) || /^::1?$/.test(v) || !/[a-f]/i.test(v) && v.split(':').length < 4 || /^\d{1,2}:\d{2}(:\d{2})?$/.test(v) },
   { kind: 'paths', level: 'fail', re: /(?:\/home\/|\/Users\/|[A-Za-z]:\\\\?Users\\\\?)([A-Za-z0-9._-]+)/g, group: 1, skip: (v) => GENERIC_USERS.has(v.toLowerCase()) },
+  { kind: 'paths', level: 'fail', re: /\/root\/[A-Za-z0-9._-]+/g, skip: () => false },
   { kind: 'phones', level: 'fail', re: /(?<![\w.])(?:\+?1[ .-])?\(?[2-9]\d{2}\)?[ .-]\d{3}[ .-]\d{4}(?![\w.])/g, skip: (v) => /555[ .-]01\d\d$/.test(v) },
   { kind: 'addresses', level: 'warn', re: /\b\d{2,6}\s+(?:[NSEW]\.?\s+)?[A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,3}\s+(?:St|Street|Ave|Avenue|Rd|Road|Blvd|Boulevard|Dr|Drive|Ln|Lane|Way|Ct|Court|Pl|Place|Pkwy|Hwy|Terrace|Ter|Cir|Circle)\b\.?/g, skip: (v) => /Example/.test(v) },
   { kind: 'domains', level: 'warn', re: /(?<![\w.(!\[{-])[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.(?:lan|home|internal|localdomain|home\.arpa|local)(?![.\w(\-)\]};])/gi, skip: (v) => /^(example|lab-host|host)\./i.test(v) },
@@ -211,6 +212,20 @@ function walk(dir, out = [], base = ROOT) {
   return out;
 }
 const isBinary = (buf) => buf.subarray(0, 8000).includes(0);
+// A large text in pieces of at most 2 MB. A line over 700 characters is cut, each piece repeating the last 160 of the
+// one before, so nothing is lost at a cut. A line marked pii-scan: allow is left out whole, as findIn would.
+function* parts(text) {
+  let out = [], size = 0;
+  for (const line of text.split('\n')) {
+    if (/pii-scan:\s*allow/.test(line)) continue;
+    for (let at = 0; at === 0 || at + 160 < line.length; at += 540) {
+      const piece = line.slice(at, at + 700);
+      if (size + piece.length + 1 > 2 * 1024 * 1024) { yield out.join('\n'); out = []; size = 0; }
+      out.push(piece); size += piece.length + 1;
+    }
+  }
+  yield out.join('\n');
+}
 function imageMeta(buf, name) {
   if (/\.jpe?g$/i.test(name)) { for (let i = 2; i + 4 < buf.length && buf[i] === 0xff;) { const mk = buf[i + 1], len = buf.readUInt16BE(i + 2); if (mk === 0xe1) return 'EXIF/XMP metadata (can hold GPS, device, user names)'; if (mk === 0xda) break; i += 2 + len; } }
   if (/\.png$/i.test(name)) { for (let i = 8; i + 8 < buf.length;) { const len = buf.readUInt32BE(i), t = buf.toString('latin1', i + 4, i + 8); if (['tEXt', 'iTXt', 'zTXt', 'eXIf'].includes(t)) return `PNG ${t} metadata`; if (t === 'IEND') break; i += 12 + len; } }
@@ -255,8 +270,8 @@ function cmdScan(args) {
     const buf = staged ? spawnSync('git', ['show', `:${f}`], { cwd: ROOT, maxBuffer: 256 << 20 }).stdout : fs.readFileSync(abs);
     if (!buf) continue;
     if (IMG.test(f)) { const m = imageMeta(buf, f); if (m) findings.push({ file: f, kind: 'machine', level: 'fail', value: '', note: `${m}: run fix --apply` }); findings.push({ file: f, kind: 'image', level: 'warn', value: '', note: 'image: check visually for usernames, hostnames, IPs, paths, faces, addresses' }); continue; }
-    if (isBinary(buf)) { if (/\.(pdf|docx?|odt|xlsx?|pptx?|zip|tar|gz)$/i.test(f)) findings.push({ file: f, kind: 'binary', level: 'warn', value: '', note: 'binary document: review its text and metadata manually' }); continue; }
-    if (buf.length > 5 * 1024 * 1024) { findings.push({ file: f, kind: 'large', level: 'warn', value: '', note: 'text file over 5 MB not scanned' }); continue; }
+    if (isBinary(buf)) { findings.push({ file: f, kind: 'binary', level: 'warn', value: '', note: 'compiled or binary file, not read: check a release with icesuite pii archive, or review it by hand' }); continue; }
+    if (buf.length > 5 * 1024 * 1024) { for (const part of parts(buf.toString('utf8'))) for (const x of findInText(part, rules, allow)) findings.push({ ...x, line: undefined, file: f }); continue; }
     for (const x of findInText(buf.toString('utf8'), rules, allow)) findings.push({ ...x, file: f });
   }
   findings.push(...gitIdentityFindings(id));
