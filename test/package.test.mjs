@@ -8,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { changelog, between } from '../lib/update.mjs';
 import { shimText } from '../lib/shims.mjs';
+import { ownStandards } from '../lib/standards.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const BIN = path.resolve(here, '../bin/icesuite.mjs');
@@ -341,6 +342,42 @@ test('update: changelog sections between two versions', () => {
   assert.deepEqual(s.map((x) => x.version), ['Unreleased', '1.2.0', '1.1.0', '1.0.0']);
   assert.deepEqual(between(s, '1.0.0', '1.2.0').map((x) => x.version), ['1.2.0', '1.1.0']);
   assert.equal(s[1].date, '2027-01-10'); assert.match(s[1].body, /### Added/);
+});
+
+test('update --standards: older copies, a copied script, the manifest; what was edited here is kept', () => {
+  const own = ownStandards(), P = 'PII-REDACTION-STANDARD', V = 'VM-LAB-STANDARD', now = own[P].version;
+  const make = (manifest) => {
+    const d = repo({ manifest }); fs.mkdirSync(path.join(d, 'docs/standards'), { recursive: true }); fs.mkdirSync(path.join(d, 'scripts'));
+    fs.writeFileSync(path.join(d, `docs/standards/${P}.md`), '# PII Redaction Standard (v1)\n\nold\n');
+    fs.writeFileSync(path.join(d, `docs/standards/${V}.md`), own[V].text + 'a line of our own\n');
+    fs.copyFileSync(path.join(here, 'golden/old/lab.master-v1.2.sh'), path.join(d, 'scripts/lab.sh')); fs.chmodSync(path.join(d, 'scripts/lab.sh'), 0o755);
+    fs.writeFileSync(path.join(d, 'CLAUDE.md'), `- \`${P}.md\` (v1)\n- \`${V}.md\` (v1)\n`);
+    return d;
+  };
+  const read = (d, f) => fs.readFileSync(path.join(d, f), 'utf8');
+  let d = make({ devkit: '1.0.0', standards: { [P]: 'v1', [V]: 'v1' } });
+  let r = run(d, ['update', '--standards']);
+  assert.equal(r.status, 1); assert.match(r.stdout, /update docs\/standards\/PII-REDACTION-STANDARD\.md: v1 → /); assert.match(read(d, `docs/standards/${P}.md`), /old/, 'nothing changes without --yes');
+  r = run(d, ['update', '--standards', '--yes']); assert.equal(r.status, 0, r.stderr);
+  const m = JSON.parse(read(d, '.icesuite.json'));
+  assert.equal(m.devkit, VERSION); assert.equal(m.standards[P], now); assert.equal(m.standards[V], 'v1', 'a kept file keeps its entry');
+  assert.equal(read(d, `docs/standards/${P}.md`), own[P].text); assert.match(read(d, `docs/standards/${V}.md`), /a line of our own/);
+  assert.match(r.stdout, /KEPT {3}docs\/standards\/VM-LAB-STANDARD\.md: .*differs: edited here/);
+  assert.match(r.stdout, /update scripts\/lab\.sh/); assert.ok(own[V].text.includes(read(d, 'scripts/lab.sh'))); assert.ok(fs.statSync(path.join(d, 'scripts/lab.sh')).mode & 0o100, 'still executable');
+  assert.match(r.stdout, /CLAUDE\.md:1 still says PII-REDACTION-STANDARD v1/); assert.doesNotMatch(r.stdout, /CLAUDE\.md:2/); assert.match(read(d, 'CLAUDE.md'), /\(v1\)/);
+  assert.match(r.stdout, /pii-scan tree: /, 'the new scanner runs');
+  r = run(d, ['update', '--standards']); assert.equal(r.status, 0, r.stdout + r.stderr); assert.match(r.stdout, /already on[\s\S]*nothing to update/);
+  // One standard by name, without a manifest; an unknown name; --to another version.
+  d = make({}); fs.rmSync(path.join(d, '.icesuite.json')); fs.mkdirSync(path.join(d, '.git'));
+  r = run(d, ['update', '--yes', '--standards', 'pii-redaction']); assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.equal(read(d, `docs/standards/${P}.md`), own[P].text); assert.doesNotMatch(r.stdout, /^ {2}(update|same|KEPT) +scripts\/lab\.sh/m); assert.ok(!fs.existsSync(path.join(d, '.icesuite.json')));
+  r = run(d, ['update', '--standards', 'no-such']); assert.equal(r.status, 2); assert.match(r.stderr, /carries no NO-SUCH-STANDARD/);
+  assert.equal(run(d, ['update', '--standards', '--to', '0.0.1']).status, 2);
+});
+
+test('update --standards: the package carries them', () => {
+  assert.ok(JSON.parse(fs.readFileSync(path.join(here, '../package.json'), 'utf8')).files.includes('docs/standards/'));
+  assert.ok(Object.values(ownStandards()).every((s) => s.version));
 });
 
 test('update: moves the pin with --yes, refuses without it when not interactive', () => {
