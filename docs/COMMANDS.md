@@ -12,10 +12,11 @@ A command's flags and output format are its API: removing one is a major version
 | [`lab`](#lab) | `scripts/lab.sh` | VM Lab Standard v1.6 |
 | [`progress`](#progress) | `scripts/progress.mjs` | Progress Bar Standard v1.1 |
 | [`alert`](#alert) | `scripts/phone-alerts.mjs` | Phone Alerts Standard v1 |
-| [`pii`](#pii) | `scripts/pii-scan.mjs` | PII Redaction Standard v1.2 |
+| [`pii`](#pii) | `scripts/pii-scan.mjs` | PII Redaction Standard v1.3 |
 | [`repo-check`](#repo-check) | `scripts/repo-check.mjs` | Repo Structure Standard v1.1 |
 | [`postmortem`](#postmortem) | `scripts/postmortem.mjs` | Post-Mortem Standard v1.1 |
 | [`audit`](#audit) | ai-assets `tools/asset-audit` | all |
+| [`locks`](#locks) | — | — |
 | [`init`](#init), [`update`](#update), [`doctor`](#doctor) | copying files by hand | — |
 
 ## lab
@@ -39,6 +40,8 @@ exist, `machine.json` wins.
 - `LAB_BASE=<name>` in `lab.env` picks a base volume named in `machine.json` → `lab.bases`.
 - `machine.json` → `lab.maxGuests` makes `up` refuse a guest beyond that many running `lab-*` guests on the host;
   `lab.maxGuestsIgnore` (patterns such as `lab-ti-*`) leaves other projects' guests out of that count.
+  With `maxGuests` above 3, a guest beyond the third also needs 32 GB available (`LAB_EXTRA_GUEST_MB`, default
+  32768; 0 turns it off), the rule icesuite-lab's `win11-dev.sh` has.
   The count covers `lab-*` guests on `LAB_URI` only. A suite guest elsewhere, such as one on `qemu:///session` or
   without the `lab-` prefix, isn't seen: count those by hand (`virsh -c qemu:///session list`) before `up`.
   This guest cap is a devkit feature, not part of the VM Lab Standard (the owner, 12 Dec): the stand-alone
@@ -93,13 +96,16 @@ The Phone Alerts Standard's tool. The backup channel comes from `.claude/phone-a
 icesuite pii init | scan [paths…] | scan --staged | fix [paths…] [--apply] | history [--write-rewrite-files] | install-hooks
 ```
 
-The PII Redaction Standard v1.2 scanner (§10), verbatim. The identity file stays in
+The PII Redaction Standard v1.3 scanner (§10), verbatim. The identity file stays in
 `~/.config/pii-redaction/identity.json`, never in a repository. Run `scan` (and `history` for a new
 public repository) before every push, tag and release.
 
 - `scan <paths…>` and `fix <paths…>` read each path where it is, inside the repository or not, so
   `icesuite pii scan /tmp/release-pkg` checks a release package; a folder is scanned whole. A path that does
   not exist, or names nothing that can be scanned, exits 2 with a message on stderr, never CLEAN (1.3.2).
+- `scan` lists each compiled or binary file it doesn't read as a warning, which fails nothing, and reads a text
+  file over 5 MB in parts. `/root/` followed by a name fails like any home directory; for a harmless one, put the
+  value (`/root/` and that name) in the `allow` list, or `pii-scan: allow` on the line.
 
 ### pii archive
 
@@ -107,8 +113,8 @@ public repository) before every push, tag and release.
 icesuite pii archive <release file…> [--unread-ok 'GLOB']… [--all]
 ```
 
-The check for the file you publish. `pii scan` is for source trees: it skips compiled files without a word, and
-text files over 5 MB with a warning. `pii archive` reads them.
+The check for the file you publish. `pii scan` is for source trees: it only lists the compiled files it
+doesn't read. `pii archive` reads them.
 
 - **What it opens:** tar, zip, gzip, zstd, xz, bzip2, `.deb` and other ar archives, and Flatpak bundles, at any depth,
   plus a zip attached to a program. Inside files it reads PDB symbols, compressed ELF sections, PNG text and PDF streams.
@@ -129,6 +135,20 @@ text files over 5 MB with a warning. `pii archive` reads them.
   they count too. Allow each one the project has looked at in `.pii-redaction.json`.
 - **Time:** a second for a small release; about 13 minutes for a 200 MB Flatpak with 65,000 files.
 - **What it can't see:** accented names in compiled files, and data a program compresses or encrypts in its own way.
+
+## locks
+
+```bash
+icesuite locks [--base <repo or Cargo.lock>] <repo or Cargo.lock>…
+```
+
+Compares the `Cargo.lock` files of repositories whose crates end up in one program. A bundle links the versions its own
+lock file names, so the libraries in it should be tested with those.
+
+- `--base icecaps audiocaps displaycaps inputcaps` lists each shared crate of which a library locks a version the
+  bundle doesn't (marked `*`). The bundle may hold more versions, for crates of its own.
+- Without `--base` it lists every crate that two or more of the files lock differently.
+- Exit 0: nothing differs. 1: something does. 2: usage, or a file that can't be read or holds no crates.
 
 ## repo-check
 

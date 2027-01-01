@@ -103,6 +103,11 @@ check_guests() { # icesuite: LAB_MAX_GUESTS (machine.json lab.maxGuests) caps ru
   [ -n "${LAB_MAX_GUESTS:-}" ] || return 0
   local running; running="$(counted_guests)"
   (( running < LAB_MAX_GUESTS )) || die "guest limit: $running lab guests already running (LAB_MAX_GUESTS=$LAB_MAX_GUESTS${LAB_MAX_GUESTS_IGNORE:+, not counting $LAB_MAX_GUESTS_IGNORE}); shut one down first"
+  # A guest beyond the third needs LAB_EXTRA_GUEST_MB free (default 32768, 0 turns it off): icesuite-lab's rule too.
+  local extra="${LAB_EXTRA_GUEST_MB:-32768}" avail
+  (( running >= 3 && extra > 0 )) || return 0
+  avail="$(awk '/^MemAvailable/ {print int($2/1024)}' "${LAB_MEMINFO:-/proc/meminfo}")"
+  (( avail >= extra )) || die "guest limit: $running lab guests already running, and one more needs ${extra} MB available; there are ${avail:-0} MB (LAB_EXTRA_GUEST_MB)"
 }
 
 # icesuite: the pool's drive keeps LAB_FREE_FLOOR_GB free (machine.json lab.freeFloorGb or machine.env; default

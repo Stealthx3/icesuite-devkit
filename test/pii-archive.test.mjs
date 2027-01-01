@@ -68,7 +68,11 @@ test('archive: a clean release is CLEAN, with the number of files read', () => {
 test('archive: a home directory is refused wherever it is, build machines included', () => {
   dirty(check('a.tar.gz', tgz([['bin/x', elf(HOME)]])), /a\.tar\.gz!bin\/x|a\.tar!bin\/x/);
   dirty(check('b.tar.gz', tgz([['bin/x', elf('/home/' + 'runner/work/demo')]])), /\[home\]/);
-  dirty(check('c.tar.gz', tgz([['notes.txt', 'built in /root/project/src\n']])), /\/root\/…/);
+  const root = '/' + 'root/'; // in two parts, so that a scan of this repository passes
+  dirty(check('c.tar.gz', tgz([['notes.txt', `built in ${root}project/src\n`]])), /\/root\/…/);
+  const folder = check('c2.tar.gz', tgz([['notes.txt', `tests/fixtures/htpc${root}sys/class\n`]])); // a folder called root
+  assert.equal(folder.status, 0, folder.stdout + folder.stderr);
+  dirty(check('c3.tar.gz', tgz([['notes.txt', `tests/fixtures/htpc${root.slice(0, -1)}/home/${'zyg' + 'munt'}/x\n`]])), /notes\.txt/);
   dirty(check('d.zip', zipOf([['bin/x.exe', Buffer.concat([Buffer.from('MZ\0\0'), Buffer.from(WIN, 'utf16le'), Buffer.alloc(2)])]])), /x\.exe \[home\]/);
   dirty(check('e.zip', zipOf([['bin/x.exe', Buffer.concat([Buffer.from('MZ\0'), Buffer.from(WIN, 'utf16le').swap16(), Buffer.alloc(2)])]])), /\[home\]/);
   dirty(check('f.zip', zipOf([['x.pdb', pdbOf(HOME)]])), /x\.pdb!stream 0 \[home\]/);

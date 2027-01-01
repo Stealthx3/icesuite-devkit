@@ -73,3 +73,45 @@ test('pii: named paths are read where they are, inside the repository or not; no
   r = run('fix', pkg, '--apply'); // fix reaches outside files too
   assert.equal(r.status, 0, r.stderr); assert.doesNotMatch(fs.readFileSync(path.join(pkg, 'docs', 'notes.txt'), 'utf8'), /Zygmuntowski/);
 });
+
+// ---------- PII-REDACTION-STANDARD v1.3: no silence about a file the scan did not read ----------
+const FILLER = 'nothing personal on this line\n';
+
+test('pii: a text file over 5 MB is read, its long lines and allowed lines included', () => {
+  const { repo, run } = setup({ version: 1, names: ['Zygmuntowski'] });
+  fs.writeFileSync(path.join(repo, 'README.md'), 'clean\n');
+  fs.writeFileSync(path.join(repo, 'strings.txt'), FILLER.repeat(Math.ceil((5 * 1024 * 1024) / FILLER.length) + 1) + 'Zygmuntowski\n');
+  let r = run('scan');
+  assert.equal(r.status, 1, r.stdout); assert.match(r.stdout, /FAIL strings\.txt \[names\]/); assert.doesNotMatch(r.stdout, /CLEAN/);
+  // One line of 6 MB, the name across the first cut (a piece is 700 characters and repeats the last 160).
+  fs.writeFileSync(path.join(repo, 'strings.txt'), 'a '.repeat(347) + 'Zygmuntowski ' + 'b '.repeat(3 * 1024 * 1024));
+  r = run('scan'); assert.equal(r.status, 1, r.stdout); assert.match(r.stdout, /FAIL strings\.txt \[names\]/);
+  fs.writeFileSync(path.join(repo, 'strings.txt'), FILLER.repeat(Math.ceil((5 * 1024 * 1024) / FILLER.length) + 1) + 'Zygmuntowski pii-scan: allow\n');
+  r = run('scan'); assert.equal(r.status, 0, r.stdout); assert.match(r.stdout, /CLEAN/);
+});
+
+test('pii: a compiled file is always listed as not read, as a warning (pii archive reads it)', () => {
+  const { repo, run } = setup({ version: 1, names: ['Zygmuntowski'] });
+  fs.writeFileSync(path.join(repo, 'README.md'), 'clean\n');
+  fs.writeFileSync(path.join(repo, 'libdemo.so.1'), Buffer.concat([Buffer.from([0x7f, 0x45, 0x4c, 0x46, 0, 0, 0, 0]), Buffer.from('\0built by Zygmuntowski\0')]));
+  const r = run('scan');
+  assert.match(r.stdout, /warn libdemo\.so\.1 \[binary\] .*not read/); assert.equal(r.status, 0, r.stdout);
+});
+
+test('pii: /root in a scanned file is a home directory; an allowed value passes', () => {
+  const { repo, run } = setup({ version: 1 });
+  const root = '/' + 'root/project'; // in two parts, so that a scan of this repository passes
+  fs.writeFileSync(path.join(repo, 'README.md'), `built in ${root}/src\n`);
+  assert.equal(run('scan').status, 1);
+  fs.writeFileSync(path.join(repo, '.pii-redaction.json'), JSON.stringify({ allow: [root] }));
+  assert.equal(run('scan').status, 0);
+});
+
+// The scanning machine's own home is always a finding, so a CI build path is caught on the CI runner and
+// passes elsewhere: the answer depends on where the scan runs. These two are nobody's home.
+test('pii: build machines\' home directories pass a source scan, on purpose (a release archive needs its own rule)', () => {
+  const { repo, run } = setup({ version: 1 });
+  fs.writeFileSync(path.join(repo, 'README.md'), '/home/docker/src /home/build/x\n');
+  const r = run('scan');
+  assert.equal(r.status, 0, r.stdout); assert.match(r.stdout, /CLEAN/);
+});
