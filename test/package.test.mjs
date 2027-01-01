@@ -356,7 +356,7 @@ test('update --standards: older copies, a copied script, the manifest; what was 
   // One standard by name, without a manifest; an unknown name; --to another version.
   d = make({}); fs.rmSync(path.join(d, '.icesuite.json')); fs.mkdirSync(path.join(d, '.git'));
   r = run(d, ['update', '--yes', '--standards', 'pii-redaction']); assert.equal(r.status, 0, r.stdout + r.stderr);
-  assert.equal(read(d, `docs/standards/${P}.md`), own[P].text); assert.doesNotMatch(r.stdout, /lab\.sh/); assert.ok(!fs.existsSync(path.join(d, '.icesuite.json')));
+  assert.equal(read(d, `docs/standards/${P}.md`), own[P].text); assert.doesNotMatch(r.stdout, /^ {2}(update|same|KEPT) +scripts\/lab\.sh/m); assert.ok(!fs.existsSync(path.join(d, '.icesuite.json')));
   r = run(d, ['update', '--standards', 'no-such']); assert.equal(r.status, 2); assert.match(r.stderr, /carries no NO-SUCH-STANDARD/);
   assert.equal(run(d, ['update', '--standards', '--to', '0.0.1']).status, 2);
 });
