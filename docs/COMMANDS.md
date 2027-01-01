@@ -68,9 +68,10 @@ exist, `machine.json` wins.
   `discard=unmap`, so `fstrim` inside a guest returns space to the pool.
 - `trim` gives the blocks a guest no longer uses back to the pool's drive, without copying the disk. It sets
   `discard=unmap` if the guest was made before that, starts the guest, runs `fstrim -av` in it, shuts it down and
-  prints the size of the disk file and the drive's free space, before and after. Snapshots stay, and
-  blocks that were in use when one was taken come free only when it is deleted. It refuses unless the guest is shut off, and other `icesuite lab` commands refuse the guest until it is done.
-  `qemu-img check` runs before and after if you can read the disk file; otherwise `trim` says that it didn't.
+  prints the size of the disk file and the drive's free space, before and after. Snapshots stay, and blocks that
+  were in use when one was taken come free only when it is deleted. It refuses unless the guest is shut off, and
+  other `icesuite lab` commands refuse the guest until it is done. `qemu-img check` runs before and after if you
+  can read the disk file; otherwise `trim` says that it didn't.
 - `doctor` warns about this project's guests whose disk lacks `discard=unmap` (`LAB_CHECK_DISCARD=0` turns it off).
   Going back to an older snapshot can bring such a definition back.
 
