@@ -46,6 +46,8 @@ exist, `machine.json` wins.
   installed is no reason to.
   With `maxGuests` above 3, a guest beyond the third also needs 32 GB available (`LAB_EXTRA_GUEST_MB`, default
   32768; 0 turns it off), the rule icesuite-lab's `win11-dev.sh` has.
+  This guest cap is a devkit feature, not part of the VM Lab Standard (the owner, 12 Dec): the stand-alone
+  `scripts/lab.sh` has no cap.
 - `up` asks a plug-in where to create a new guest when one offers placement (1.3.0; icesuite-lab's `place`, which
   reads `machine.json` → `lab.hosts`). The hook runs as `node <file> <words…> --project P --role R`, plus
   `--ram-mb` and `--disk-gb` when the project or machine sets them. Exit 0: its stdout line
