@@ -91,8 +91,15 @@ wait_ssh() {
 }
 
 # icesuite: the running guests that count toward LAB_MAX_GUESTS: IceSuite's own, on this computer's system and session
-# (and on the lab host's URI, when that is another one). CAP_GUEST is a guest left out of the count.
+# (and on the lab host's URI, when that is another one). CAP_GUEST is a guest left out of the count. This project's own
+# guests count too, whatever its name; doctor says when the shared list doesn't have it, since others then miss them.
 CAP_GUEST=''
+project_guests() { ( LAB_SUITE_GUESTS="${LAB_SUITE_GUESTS:-} lab-$LAB_PROJECT-*"; "$@" ) }
+project_listed() { # listed, missing, or ignored (a project left out on purpose, which then doesn't count here either)
+  local g="lab-$LAB_PROJECT-main"
+  if [ -n "$(LAB_SUITE_GUESTS='' suite_only <<< "$g")" ]; then echo listed
+  elif [ -n "$(project_guests suite_only <<< "$g")" ]; then echo missing; else echo ignored; fi
+}
 # --- guest count: the same text in icesuite-devkit's tools/lab.sh, whose tests compare the two ---
 # The guests that count toward the cap: IceSuite's own names (lib/guests.mjs SUITE_GUESTS, plus LAB_SUITE_GUESTS),
 # less other projects' guests (OTHER_GUESTS, plus LAB_MAX_GUESTS_IGNORE and machine.json's lab.maxGuestsIgnore).
@@ -142,7 +149,7 @@ suite_active() { local names; names="$(suite_running "$@")" || return 1; grep -c
 
 check_guests() { # icesuite: LAB_MAX_GUESTS (machine.json lab.maxGuests) caps running IceSuite guests on this host
   [ -n "${LAB_MAX_GUESTS:-}" ] || return 0
-  local running; running="$(suite_active "$URI" 2>&1)" || die "guest limit: $running, so the running guests can't be counted (LAB_MAX_GUESTS=$LAB_MAX_GUESTS)"
+  local running; running="$(project_guests suite_active "$URI" 2>&1)" || die "guest limit: $running, so the running guests can't be counted (LAB_MAX_GUESTS=$LAB_MAX_GUESTS)"
   (( running < LAB_MAX_GUESTS )) || die "guest limit: $running IceSuite guests already running (LAB_MAX_GUESTS=$LAB_MAX_GUESTS${LAB_MAX_GUESTS_IGNORE:+, not counting $LAB_MAX_GUESTS_IGNORE}); shut one down first"
   # A guest beyond the third needs LAB_EXTRA_GUEST_MB free (default 32768, 0 turns it off): icesuite-lab's rule too.
   local extra="${LAB_EXTRA_GUEST_MB:-32768}" avail
@@ -324,8 +331,12 @@ cmd_doctor() {
   echo "  lab guests: $(virsh -q -c "$LAB_URI" list --all --name 2>/dev/null | grep -c '^lab-' || true)"
   if [ -n "${LAB_MAX_GUESTS:-}" ]; then
     local running
-    if running="$(suite_active "$URI" 2>&1)"; then echo "  running IceSuite guests: $running of LAB_MAX_GUESTS=$LAB_MAX_GUESTS${LAB_MAX_GUESTS_IGNORE:+ (not counting $LAB_MAX_GUESTS_IGNORE)}"
+    if running="$(project_guests suite_active "$URI" 2>&1)"; then echo "  running IceSuite guests: $running of LAB_MAX_GUESTS=$LAB_MAX_GUESTS${LAB_MAX_GUESTS_IGNORE:+ (not counting $LAB_MAX_GUESTS_IGNORE)}"
     else wa "$running, so the running guests can't be counted: up will refuse"; fi
+    case "$(project_listed)" in
+      missing) wa "lab-$LAB_PROJECT-* is not in the shared list of IceSuite's guests: they count here, but other projects don't see them. Add the name to suite_patterns in icesuite-lab's lib/cap.sh, its lib/guests.mjs and this lab.sh" ;;
+      ignored) wa "lab-$LAB_PROJECT-* is left out of the count (the fixed list, or maxGuestsIgnore): these guests take no place" ;;
+    esac
   fi
   [ $bad -eq 0 ] && echo "doctor: OK" || { echo "doctor: FAILED"; exit 1; }
 }

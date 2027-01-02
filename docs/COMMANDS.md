@@ -40,15 +40,12 @@ exist, `machine.json` wins.
 
 - `LAB_BASE=<name>` in `lab.env` picks a base volume named in `machine.json` → `lab.bases`.
 - `machine.json` → `lab.maxGuests` makes `up` refuse a guest beyond that many running IceSuite guests on the host.
-  Only IceSuite's names count, on `qemu:///system` and `qemu:///session` together, and guests that run without libvirt
-  too; `LAB_SUITE_GUESTS` adds patterns, `lab.maxGuestsIgnore` leaves some out. If system or session gives no answer,
-  `up` refuses; one that isn't installed is no reason to.
+  Only IceSuite's names count, on `qemu:///system` and `qemu:///session` together and also when they run without libvirt;
+  this project's own guests always do (`doctor` says when the shared list lacks its name). `LAB_SUITE_GUESTS` adds
+  patterns, `lab.maxGuestsIgnore` leaves some out. If system or session gives no answer, `up` refuses; one that isn't
+  installed is no reason to.
   With `maxGuests` above 3, a guest beyond the third also needs 32 GB available (`LAB_EXTRA_GUEST_MB`, default
   32768; 0 turns it off), the rule icesuite-lab's `win11-dev.sh` has.
-  The count covers `lab-*` guests on `LAB_URI` only. A suite guest elsewhere, such as one on `qemu:///session` or
-  without the `lab-` prefix, isn't seen: count those by hand (`virsh -c qemu:///session list`) before `up`.
-  This guest cap is a devkit feature, not part of the VM Lab Standard (the owner, 12 Dec): the stand-alone
-  `scripts/lab.sh` has no cap.
 - `up` asks a plug-in where to create a new guest when one offers placement (1.3.0; icesuite-lab's `place`, which
   reads `machine.json` → `lab.hosts`). The hook runs as `node <file> <words…> --project P --role R`, plus
   `--ram-mb` and `--disk-gb` when the project or machine sets them. Exit 0: its stdout line
