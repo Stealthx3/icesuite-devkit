@@ -39,8 +39,10 @@ Standard v1.4 machine file), `machine.json` → `lab`, the environment, then `la
 exist, `machine.json` wins.
 
 - `LAB_BASE=<name>` in `lab.env` picks a base volume named in `machine.json` → `lab.bases`.
-- `machine.json` → `lab.maxGuests` makes `up` refuse a guest beyond that many running `lab-*` guests on the host;
-  `lab.maxGuestsIgnore` (patterns such as `lab-ti-*`) leaves other projects' guests out of that count.
+- `machine.json` → `lab.maxGuests` makes `up` refuse a guest beyond that many running IceSuite guests on the host.
+  Only IceSuite's names count, on `qemu:///system` and `qemu:///session` together, and guests that run without libvirt
+  too; `LAB_SUITE_GUESTS` adds patterns, `lab.maxGuestsIgnore` leaves some out. If system or session gives no answer,
+  `up` refuses; one that isn't installed is no reason to.
   With `maxGuests` above 3, a guest beyond the third also needs 32 GB available (`LAB_EXTRA_GUEST_MB`, default
   32768; 0 turns it off), the rule icesuite-lab's `win11-dev.sh` has.
   The count covers `lab-*` guests on `LAB_URI` only. A suite guest elsewhere, such as one on `qemu:///session` or

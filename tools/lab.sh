@@ -90,30 +90,65 @@ wait_ssh() {
   die "SSH to $n ($ip) not ready after 120s"
 }
 
-# icesuite: running lab-* guests that count toward LAB_MAX_GUESTS. LAB_MAX_GUESTS_IGNORE (machine.json
-# lab.maxGuestsIgnore) holds space-separated name patterns, e.g. other projects' `lab-ti-*`, left out of the count.
-counted_guests() {
-  local n=0 g p skip pats=()
-  read -r -a pats <<< "${LAB_MAX_GUESTS_IGNORE:-}"
-  while read -r g; do
-    [[ "$g" == lab-* ]] || continue
-    skip=0
-    # shellcheck disable=SC2053 # the pattern is meant to match
-    for p in "${pats[@]}"; do [[ "$g" == $p ]] && skip=1; done
-    (( skip )) || n=$((n + 1))
-  done < <(V list --name --state-running 2>/dev/null)
-  echo "$n"
+# icesuite: the running guests that count toward LAB_MAX_GUESTS: IceSuite's own, on this computer's system and session
+# (and on the lab host's URI, when that is another one). CAP_GUEST is a guest left out of the count.
+CAP_GUEST=''
+# --- guest count: the same text in icesuite-devkit's tools/lab.sh, whose tests compare the two ---
+# The guests that count toward the cap: IceSuite's own names (lib/guests.mjs SUITE_GUESTS, plus LAB_SUITE_GUESTS),
+# less other projects' guests (OTHER_GUESTS, plus LAB_MAX_GUESTS_IGNORE and machine.json's lab.maxGuestsIgnore).
+suite_patterns() { echo "lab-ice* lab-audiocaps-* lab-displaycaps-* lab-inputcaps-* lab-jfsso-* themeable-* argosy-lab-* ${LAB_SUITE_GUESTS:-}"; }
+ignore_patterns() {
+  local m="${XDG_CONFIG_HOME:-$HOME/.config}/icesuite/machine.json"
+  echo "lab-ti-* lab-jobs-* lab-tick-tock-* lab-th-* lab-altered-* lab-hookfix-* ${LAB_MAX_GUESTS_IGNORE:-}"
+  [ -r "$m" ] && python3 -c 'import json,sys; print(" ".join(json.load(open(sys.argv[1])).get("lab", {}).get("maxGuestsIgnore", [])))' "$m" 2>/dev/null || true
 }
+suite_only() { # names on stdin -> those that count (CAP_GUEST itself never does)
+  local pats=() incl=() g p hit skip
+  read -r -a pats <<< "$(ignore_patterns | tr '\n' ' ')"
+  read -r -a incl <<< "$(suite_patterns)"
+  while read -r g; do
+    [ -n "$g" ] && [ "$g" != "$CAP_GUEST" ] || continue
+    hit=0; skip=0
+    # shellcheck disable=SC2053 # the patterns are meant to match
+    for p in "${incl[@]}"; do [[ "$g" == $p ]] && hit=1; done
+    # shellcheck disable=SC2053
+    for p in "${pats[@]}"; do [[ "$g" == $p ]] && skip=1; done
+    if (( hit && ! skip )); then echo "$g"; fi
+  done
+}
+guest_processes() { # the names of all guests whose QEMU runs here, libvirt's or not (hw av's is a plain one)
+  ps -eo args= | sed -n 's/^[^ ]*qemu[^ ]* .*-name \(guest=\)\{0,1\}\([^, ]*\).*/\2/p'
+}
+virsh_guests() { # virsh_guests URI: the guests holding memory there; fails, and names the URI, if it gives no answer
+  local names err
+  names="$(LC_ALL=C virsh -c "$1" list --name 2>/dev/null)" && { echo "$names"; return 0; }
+  # A local libvirt that isn't there has no guests to list; what runs all the same is found by its process.
+  if [[ "$1" == qemu:///* ]]; then
+    command -v virsh >/dev/null || return 0
+    err="$(LC_ALL=C virsh -c "$1" list --name 2>&1 >/dev/null)" || true
+    [[ ! "$err" =~ "No such file or directory"|"no connection driver available"|"Cannot find '"[^\']*"' in path" ]] || return 0
+  fi
+  echo "virsh gives no answer on $1" >&2; return 1
+}
+suite_running() { # suite_running [URI]: the guests that count, of this computer's system and user; or of another host's URI
+  local u names='' more uris=(qemu:///system qemu:///session)
+  case "${1:-}" in ''|qemu:///*) ;; *:///*) uris+=("$1") ;; *) uris=("$1") ;; esac
+  for u in "${uris[@]}"; do more="$(virsh_guests "$u")" || return 1; names+="$more"$'\n'; done
+  if [ ${#uris[@]} -gt 1 ]; then while read -r more; do grep -qxF -- "$more" <<< "$names" || names+="$more"$'\n'; done < <(guest_processes); fi
+  suite_only <<< "$names"
+}
+suite_active() { local names; names="$(suite_running "$@")" || return 1; grep -c . <<< "$names" || true; } # how many; fails like suite_running
+# --- end of guest count ---
 
-check_guests() { # icesuite: LAB_MAX_GUESTS (machine.json lab.maxGuests) caps running lab-* guests on this host
+check_guests() { # icesuite: LAB_MAX_GUESTS (machine.json lab.maxGuests) caps running IceSuite guests on this host
   [ -n "${LAB_MAX_GUESTS:-}" ] || return 0
-  local running; running="$(counted_guests)"
-  (( running < LAB_MAX_GUESTS )) || die "guest limit: $running lab guests already running (LAB_MAX_GUESTS=$LAB_MAX_GUESTS${LAB_MAX_GUESTS_IGNORE:+, not counting $LAB_MAX_GUESTS_IGNORE}); shut one down first"
+  local running; running="$(suite_active "$URI" 2>&1)" || die "guest limit: $running, so the running guests can't be counted (LAB_MAX_GUESTS=$LAB_MAX_GUESTS)"
+  (( running < LAB_MAX_GUESTS )) || die "guest limit: $running IceSuite guests already running (LAB_MAX_GUESTS=$LAB_MAX_GUESTS${LAB_MAX_GUESTS_IGNORE:+, not counting $LAB_MAX_GUESTS_IGNORE}); shut one down first"
   # A guest beyond the third needs LAB_EXTRA_GUEST_MB free (default 32768, 0 turns it off): icesuite-lab's rule too.
   local extra="${LAB_EXTRA_GUEST_MB:-32768}" avail
   (( running >= 3 && extra > 0 )) || return 0
   avail="$(awk '/^MemAvailable/ {print int($2/1024)}' "${LAB_MEMINFO:-/proc/meminfo}")"
-  (( avail >= extra )) || die "guest limit: $running lab guests already running, and one more needs ${extra} MB available; there are ${avail:-0} MB (LAB_EXTRA_GUEST_MB)"
+  (( avail >= extra )) || die "guest limit: $running IceSuite guests already running, and one more needs ${extra} MB available; there are ${avail:-0} MB (LAB_EXTRA_GUEST_MB)"
 }
 
 # icesuite: the pool's drive keeps LAB_FREE_FLOOR_GB free (machine.json lab.freeFloorGb or machine.env; default
@@ -287,7 +322,11 @@ cmd_doctor() {
   [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && ok "graphical session (lab.sh view works)" || wa "no DISPLAY here: lab.sh view can't open windows; open virt-manager manually"
   echo "  host: $(nproc) CPUs, $(awk '/MemTotal/ {print int($2/1048576)}' /proc/meminfo) GB RAM, $(awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo) MB free"
   echo "  lab guests: $(virsh -q -c "$LAB_URI" list --all --name 2>/dev/null | grep -c '^lab-' || true)"
-  [ -z "${LAB_MAX_GUESTS:-}" ] || echo "  running lab guests: $(counted_guests) of LAB_MAX_GUESTS=$LAB_MAX_GUESTS${LAB_MAX_GUESTS_IGNORE:+ (not counting $LAB_MAX_GUESTS_IGNORE)}"
+  if [ -n "${LAB_MAX_GUESTS:-}" ]; then
+    local running
+    if running="$(suite_active "$URI" 2>&1)"; then echo "  running IceSuite guests: $running of LAB_MAX_GUESTS=$LAB_MAX_GUESTS${LAB_MAX_GUESTS_IGNORE:+ (not counting $LAB_MAX_GUESTS_IGNORE)}"
+    else wa "$running, so the running guests can't be counted: up will refuse"; fi
+  fi
   [ $bad -eq 0 ] && echo "doctor: OK" || { echo "doctor: FAILED"; exit 1; }
 }
 

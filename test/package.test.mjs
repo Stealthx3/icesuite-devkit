@@ -63,25 +63,25 @@ test('lab: LAB_BASE picks a named base from machine.json; an unknown name stops'
 
 test('lab: maxGuests refuses a fourth running guest, and doctor reports the count', () => {
   const d = repo({ machine: { lab: { maxGuests: 3 } } });
-  const env = { STUB_EXISTS: 'lab-a-main lab-b-main lab-c-main' };
+  const env = { STUB_EXISTS: 'lab-icea-main lab-iceb-main lab-icec-main' };
   const r = run(d, ['lab', 'up'], env);
-  assert.equal(r.status, 1); assert.match(r.stderr, /guest limit: 3 lab guests already running/);
-  assert.match(run(d, ['lab', 'doctor'], env).stdout, /running lab guests: 3 of LAB_MAX_GUESTS=3/);
+  assert.equal(r.status, 1); assert.match(r.stderr, /guest limit: 3 IceSuite guests already running/);
+  assert.match(run(d, ['lab', 'doctor'], env).stdout, /running IceSuite guests: 3 of LAB_MAX_GUESTS=3/);
   assert.equal(run(repo(), ['lab', 'up'], env).status, 0, 'no limit without machine.json');
 });
 
 test('lab: a guest beyond the third needs 32 GB available, whatever maxGuests allows', () => {
   const d = repo({ machine: { lab: { maxGuests: 4 } } });
   const mem = (gb) => { const f = path.join(d, `meminfo-${gb}`); fs.writeFileSync(f, `MemTotal: 131072000 kB\nMemAvailable: ${gb * 1048576} kB\n`); return { LAB_MEMINFO: f }; };
-  const three = { STUB_EXISTS: 'lab-a-main lab-b-main lab-c-main' };
+  const three = { STUB_EXISTS: 'lab-icea-main lab-iceb-main lab-icec-main' };
   let r = run(d, ['lab', 'up'], { ...three, ...mem(31) });
-  assert.equal(r.status, 1); assert.match(r.stderr, /guest limit: 3 lab guests already running, and one more needs 32768 MB available; there are 31744 MB/);
+  assert.equal(r.status, 1); assert.match(r.stderr, /guest limit: 3 IceSuite guests already running, and one more needs 32768 MB available; there are 31744 MB/);
   assert.equal(run(d, ['lab', 'up'], { ...three, ...mem(33) }).status, 0);
   assert.equal(run(d, ['lab', 'up'], { ...three, ...mem(31), LAB_EXTRA_GUEST_MB: '0' }).status, 0, '0 turns it off');
   // The third guest needs no more than its own memory, and the cap itself still holds.
-  assert.equal(run(d, ['lab', 'up'], { STUB_EXISTS: 'lab-a-main lab-b-main', ...mem(20) }).status, 0);
-  r = run(d, ['lab', 'up'], { STUB_EXISTS: 'lab-a-main lab-b-main lab-c-main lab-d-main', ...mem(90) });
-  assert.equal(r.status, 1); assert.match(r.stderr, /guest limit: 4 lab guests already running \(LAB_MAX_GUESTS=4/);
+  assert.equal(run(d, ['lab', 'up'], { STUB_EXISTS: 'lab-icea-main lab-iceb-main', ...mem(20) }).status, 0);
+  r = run(d, ['lab', 'up'], { STUB_EXISTS: 'lab-icea-main lab-iceb-main lab-icec-main lab-iced-main', ...mem(90) });
+  assert.equal(r.status, 1); assert.match(r.stderr, /guest limit: 4 IceSuite guests already running \(LAB_MAX_GUESTS=4/);
 });
 
 test('lab: run and doctor warn when a running guest is short of disk space, and never stop', () => {
@@ -125,14 +125,14 @@ test('lab: the pool drive keeps a free-space floor; new disks get discard=unmap'
 });
 
 test('lab: maxGuestsIgnore leaves other projects\' guests out of the count', () => {
-  const env = { STUB_EXISTS: 'lab-a-main lab-ti-tape-main lab-ti-tape-win10 lab-ti-tape-win11' };
-  const d = repo({ machine: { lab: { maxGuests: 3, maxGuestsIgnore: ['lab-ti-*'] } } });
+  const env = { STUB_EXISTS: 'lab-icea-main lab-icedemo-main lab-icedemo-win10 lab-icedemo-win11' };
+  const d = repo({ machine: { lab: { maxGuests: 3, maxGuestsIgnore: ['lab-icedemo-*'] } } });
   assert.equal(run(d, ['lab', 'up'], env).status, 0, 'one counted guest of three');
-  assert.match(run(d, ['lab', 'doctor'], env).stdout, /running lab guests: 1 of LAB_MAX_GUESTS=3 \(not counting lab-ti-\*\)/);
+  assert.match(run(d, ['lab', 'doctor'], env).stdout, /running IceSuite guests: 1 of LAB_MAX_GUESTS=3 \(not counting lab-icedemo-\*\)/);
   const r = run(repo({ machine: { lab: { maxGuests: 3 } } }), ['lab', 'up'], env);
   assert.equal(r.status, 1, 'without the pattern all four count'); assert.match(r.stderr, /guest limit: 4/);
   // A pattern isn't expanded against files in the working folder.
-  fs.writeFileSync(path.join(d, 'lab-ti-file'), '');
+  fs.writeFileSync(path.join(d, 'lab-icedemo-file'), '');
   assert.equal(run(d, ['lab', 'up'], env).status, 0);
 });
 

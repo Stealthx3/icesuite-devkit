@@ -25,6 +25,10 @@ so removing one is a major version.
 
 ### Changed
 
+- `lab up` and `lab doctor` count IceSuite's guests as icesuite-lab does: by the same names, on `qemu:///system` and
+  `qemu:///session`, and those that run without libvirt. Before, every `lab-*` guest counted, and only those on the
+  project's own URI. If one of the two gives no answer, `up` refuses instead of counting none there. This applies only
+  where `lab.maxGuests` is set.
 - `tools/pii-scan.mjs` is the PII Redaction Standard v1.3 script, verbatim, and the standard is vendored at v1.3.
   `pii scan` used to say CLEAN about files it didn't read. It now lists every compiled or binary file as a warning
   and reads a text file over 5 MB in parts. **`/root/` followed by a name now fails**, like any home directory; a

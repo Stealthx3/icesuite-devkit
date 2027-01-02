@@ -9,6 +9,7 @@ case "$me" in
   virt-install) [[ "$args" == *" --version "* ]] && echo 5.0.0; exit 0 ;;
   ssh) [ -n "${STUB_GUEST_FREE_GB:-}" ] && [[ "$args" == *"df"*"--output=avail"* ]] && printf 'Avail\n%sG\n' "$STUB_GUEST_FREE_GB"; exit 0 ;;
   rsync|qemu-img|virt-manager) exit 0 ;;
+  ps) printf '%s\n' "${STUB_PROCESSES:-}"; exit 0 ;;
   df) printf 'Avail\n%sG\n' "${STUB_FREE_GB:-500}"; exit 0 ;;
   virsh)
     case "$args" in
@@ -20,6 +21,10 @@ case "$me" in
       *" dominfo "*) for d in ${STUB_EXISTS:-}; do [[ "$args" == *" $d "* ]] && exit 0; done; exit 1 ;;
       *" domstate "*) echo "${STUB_STATE:-running}" ;;
       *" domifaddr "*) echo " vnet0      52:54:00:xx:xx:xx    ipv4         198.51.100.7/24" ;;
+      *" qemu:///session list "*|*" qemu:///system list "*)
+        case "$args" in *session*) e="${STUB_SESSION_ERROR-}" l="${STUB_SESSION:-}" x="${STUB_SESSION_ERROR+1}" ;; *) e="${STUB_SYSTEM_ERROR-}" l="${STUB_EXISTS:-}" x="${STUB_SYSTEM_ERROR+1}" ;; esac
+        [ -z "$x" ] || { echo "error: $e" >&2; exit 1; }
+        for d in $l; do if [[ "$args" == *" --name "* ]]; then echo "$d"; else echo " -    $d   ${STUB_STATE:-running}"; fi; done ;;
       *" list "*) for d in ${STUB_EXISTS:-}; do if [[ "$args" == *" --name "* ]]; then echo "$d"; else echo " -    $d   ${STUB_STATE:-running}"; fi; done ;;
       *" snapshot-list "*) echo clean ;;
       *) exit 0 ;;

@@ -61,6 +61,10 @@ jobs:
           for r in icefin-player audiocaps; do
             git clone -q --filter=blob:none --no-checkout "https://github.com/Stealthx3/$r.git" "../$r"
           done
+      - name: Guest count, the same as icesuite-lab's
+        run: |
+          git clone -q --depth 1 https://github.com/Stealthx3/icesuite-lab.git ../icesuite-lab
+          ICESUITE_LAB=../icesuite-lab node --test test/lab-count.test.mjs
       - name: Progress pages, old copy against devkit
         run: |
           set -o pipefail
